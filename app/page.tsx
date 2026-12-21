@@ -1,19 +1,9 @@
 ﻿"use client";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Guide } from "./guide";
 import { Ghost } from "./ghost";
 
-type Point = [number, number];
-function smooth(points: Point[]) {
-  let path = "M" + points[0];
-  for (let i = 1; i < points.length; i++) {
-    const [x, y] = points[i - 1],
-      [a, b] = points[i];
-    path += " Q" + x + " " + y + " " + (x + a) / 2 + " " + (y + b) / 2;
-  }
-  return path + " L" + points.at(-1) + " l.01 0";
-}
-
+import { SketchPad } from "./sketch-pad";
 function Pencil() {
   return (
     <svg
@@ -33,33 +23,6 @@ function Pencil() {
 
 export default function Home() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const drawing = useRef<SVGSVGElement>(null);
-  const [lines, setLines] = useState<Point[][]>([]);
-  function download() {
-    const file = new Blob([drawing.current!.outerHTML], {
-      type: "image/svg+xml",
-    });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(file);
-    link.download = "beza.svg";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
-  function draw(e: React.PointerEvent<SVGSVGElement>, start = false) {
-    const svg = e.currentTarget;
-    if (!e.isPrimary || (!start && !svg.hasPointerCapture(e.pointerId))) return;
-    if (start) svg.setPointerCapture(e.pointerId);
-    const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-      svg.getScreenCTM()!.inverse(),
-    );
-    setLines((prev) => {
-      const last = prev.at(-1);
-      if (start || !last) return [...prev, [[x, y]]];
-      const [a, b] = last.at(-1)!;
-      if (Math.hypot(a - x, b - y) < 5) return prev;
-      return [...prev.slice(0, -1), [...last, [x, y]]];
-    });
-  }
   const open = () => dialog.current?.showModal();
   return (
     <>
@@ -167,44 +130,7 @@ export default function Home() {
           <a href="#">Back to top ↑</a>
         </div>
       </footer>
-      <dialog ref={dialog} aria-label="Sketch pad">
-        <div>
-          <strong>Sketch pad</strong>
-          <button aria-label="Close" onClick={() => dialog.current?.close()}>
-            ×
-          </button>
-        </div>
-        <svg
-          ref={drawing}
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 600 400"
-          onPointerDown={(e) => draw(e, true)}
-          onPointerMove={(e) => draw(e)}
-        >
-          {lines.map((line, i) => (
-            <path
-              key={i}
-              d={smooth(line)}
-              stroke="#151519"
-              fill="none"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          ))}
-        </svg>
-        <div>
-          <button
-            disabled={!lines.length}
-            onClick={() => setLines(lines.slice(0, -1))}
-          >
-            Undo
-          </button>
-          <button disabled={!lines.length} onClick={download}>
-            Download SVG
-          </button>
-        </div>
-      </dialog>
+      <SketchPad dialog={dialog} />
     </>
   );
 }

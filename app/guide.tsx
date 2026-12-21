@@ -7,7 +7,7 @@ const steps = [
   ],
   [
     "Watch it smooth out",
-    "Beza softens little wobbles as you draw, keeping the shape of your stroke.",
+    "Lift your pen to smooth the line. Compare both versions and adjust the smoothing.",
   ],
   [
     "Take it with you",
@@ -17,7 +17,7 @@ const steps = [
 const questions = [
   [
     "What does Beza clean up?",
-    "Beza smooths small jitters in each line. The colorful ghost above is an illustration. Your sketch exports as single-color lines on a transparent background.",
+    "Beza smooths shaky strokes. Snap shapes can straighten lines and tidy up ovals and upright rectangles drawn in one stroke. You choose the ink color. Beza doesn’t add fills or shading.",
   ],
   [
     "Can I upload an existing sketch?",

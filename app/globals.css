@@ -119,7 +119,7 @@ p {
   box-shadow: 4px 5px 0 var(--ink);
 }
 .intro button:hover,
-dialog div:last-child button:last-child:hover {
+dialog .actions button:last-child:hover {
   background: #ff7447;
 }
 em {
@@ -251,20 +251,21 @@ dialog > svg {
   cursor: crosshair;
   margin: 16px 0;
   width: 100%;
-  max-height: 60vh;
+  max-width: 78vh;
+  margin-inline: auto;
   border-radius: 12px;
 }
-dialog button:first-of-type {
+dialog button {
   background: #eee;
   color: black;
 }
-dialog div:first-child button {
+dialog .close {
   font-size: 24px;
   padding: 0;
   width: 36px;
   height: 36px;
 }
-dialog div:last-child button:last-child {
+dialog .actions button:last-child {
   background: var(--orange);
   color: var(--ink);
   border: 2px solid var(--ink);
@@ -659,5 +660,80 @@ footer a:hover {
   }
   .question button:hover span {
     background: #ffb4d6;
+  }
+}
+
+dialog .settings,
+dialog .actions {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+dialog label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+dialog input {
+  accent-color: var(--orange);
+  cursor: pointer;
+  margin: 0;
+}
+dialog input[type="range"] {
+  width: 95px;
+}
+dialog input[type="color"] {
+  border: none;
+  padding: 0;
+  background: none;
+  width: 30px;
+}
+dialog select {
+  font: inherit;
+  border-radius: 8px;
+  padding: 4px;
+}
+dialog .modes {
+  background: #eee;
+  border-radius: 24px;
+  padding: 3px;
+}
+dialog .modes button {
+  padding: 7px 14px;
+}
+dialog button[aria-pressed="true"],
+dialog button:enabled:hover {
+  background: var(--ink);
+  color: white;
+}
+dialog .actions button:last-child {
+  margin-left: auto;
+}
+dialog small {
+  color: #534d48;
+}
+@media (max-width: 540px) {
+  dialog {
+    padding: 12px;
+  }
+  dialog button,
+  dialog .modes button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  dialog .settings {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  dialog label {
+    font-size: 12px;
+  }
+  dialog input[type="range"] {
+    width: 64px;
+  }
+  dialog .actions {
+    gap: 4px;
   }
 }
