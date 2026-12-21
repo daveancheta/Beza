@@ -737,3 +737,64 @@ dialog small {
     gap: 4px;
   }
 }
+dialog .palette {
+  margin-top: 14px;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.palette i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+.palette button {
+  margin-left: auto;
+  background: #ffdc50;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  dialog strong {
+    display: none;
+  }
+  dialog .palette {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .palette button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .palette i {
+    width: 14px;
+    height: 14px;
+  }
+  dialog .settings {
+    grid-template-columns: 1fr auto;
+  }
+}
+dialog .sampleRow {
+  gap: 12px;
+  justify-content: flex-start;
+}
+.sampleRow button {
+  flex: none;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+dialog:has(.sampleRow button[aria-pressed="true"]) > svg {
+  cursor: default;
+}
+dialog > svg {
+  max-width: clamp(300px, calc(150dvh - 475px), 100%);
+  height: auto;
+}
+@media (max-width: 540px) {
+  dialog .sampleRow {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

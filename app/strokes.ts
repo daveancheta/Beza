@@ -1,4 +1,4 @@
-﻿export type Point = [number, number];
+export type Point = [number, number];
 const distance = ([x, y]: Point, [a, b]: Point) => Math.hypot(x - a, y - b);
 const xy = ([x, y]: Point) => [+x.toFixed(2), +y.toFixed(2)].join(",");
 export function raw(points: Point[]) {
@@ -165,4 +165,151 @@ export function clean(points: Point[], strength: number, shapes: boolean) {
       xy(nodes[i]);
   }
   return path;
+}
+
+export type Stroke = {
+  tone?: number;
+  points: Point[];
+  color: string;
+  width: number;
+};
+export const styles = [
+  {
+    name: "Pixel",
+    ink: "#191934",
+    colors: ["#7484ff", "#ffae2c", "#ff89b7", "#8fe7d7", "#ac8aff"],
+    weight: 1,
+    offset: 0,
+  },
+  {
+    name: "Sticker",
+    ink: "#24192f",
+    colors: ["#52e3b6", "#ff91bf", "#ffdb49", "#a89bff", "#ff8556"],
+    weight: 1.2,
+    offset: 4,
+  },
+  {
+    name: "Sorbet",
+    ink: "#60415c",
+    colors: ["#ffb69e", "#ffe097", "#bce6be", "#d7bdff", "#ffaeca"],
+    weight: 0.75,
+    offset: 0,
+  },
+  {
+    name: "Comic",
+    ink: "#20152c",
+    colors: ["#ff565d", "#ffda25", "#50cbff", "#bb83ff", "#9ced53"],
+    weight: 1.65,
+    offset: 6,
+  },
+];
+
+function bounds(p: Point[]) {
+  let x = Infinity,
+    y = Infinity,
+    r = -Infinity,
+    b = -Infinity;
+  for (const [u, v] of p) {
+    x = Math.min(x, u);
+    y = Math.min(y, v);
+    r = Math.max(r, u);
+    b = Math.max(b, v);
+  }
+  return { w: r - x, h: b - y };
+}
+function loop(p: Point[]) {
+  const { w, h } = bounds(p);
+  if (
+    Math.min(w, h) < 5 ||
+    distance(p[0], p[p.length - 1]) >
+      Math.min(26, Math.max(4, Math.min(w, h) * 0.24))
+  )
+    return false;
+  let area = 0;
+  for (let i = 0; i < p.length; i++) {
+    const [x, y] = p[i],
+      [a, b] = p[(i + 1) % p.length];
+    area += x * b - y * a;
+  }
+  return Math.abs(area) > 0.22 * w * h;
+}
+
+// Join nearby stroke ends in either direction, committing only completed loops.
+function contours(lines: Stroke[]) {
+  const used = new Set<number>();
+  const closed = lines.map((line) => loop(line.points));
+  const groups: Stroke[] = [];
+  for (const [i, line] of lines.entries()) {
+    if (used.has(i)) continue;
+    let points = line.points;
+    const chain = new Set([i]);
+    if (!closed[i] && distance(points[0], points[points.length - 1]) > 8) {
+      while (chain.size < 24) {
+        const tip = points[points.length - 1];
+        let nearest = 10,
+          index = -1,
+          reverse = false;
+        for (let j = i + 1; j < lines.length; j++) {
+          if (used.has(j) || closed[j] || chain.has(j)) continue;
+          const p = lines[j].points;
+          if (p.length < 2) continue;
+          const a = distance(tip, p[0]),
+            b = distance(tip, p[p.length - 1]);
+          if (Math.min(a, b) < nearest) {
+            nearest = Math.min(a, b);
+            reverse = b < a;
+            index = j;
+          }
+        }
+        if (index < 0) break;
+        chain.add(index);
+        const next = lines[index].points;
+        points = points.concat(reverse ? [...next].reverse() : next);
+        if (loop(points)) break;
+      }
+    }
+    if (chain.size > 1 && loop(points)) {
+      for (const id of chain) used.add(id);
+      groups.push({ ...line, points });
+    } else groups.push(line);
+  }
+  return groups;
+}
+
+export function redesign(
+  lines: Stroke[],
+  strength: number,
+  shapes: boolean,
+  styleIndex: number,
+  variation: number,
+) {
+  const style = styles[styleIndex];
+  const forms = contours(lines).map(({ points, width, tone }, index) => {
+    const { w, h } = bounds(points);
+    const closed = loop(points);
+    const path =
+      tone === undefined ? clean(points, strength, shapes) : raw(points);
+    const d = closed && !path.endsWith("Z") ? path + " Z" : path;
+    return {
+      d,
+      closed,
+      tone,
+      area: w * h,
+      span: Math.max(w, h),
+      width: Math.max(2, width * style.weight),
+      index,
+    };
+  });
+  // Large fills go behind facial features and fine linework regardless of drawing order.
+  if (!lines.some((line) => line.tone !== undefined))
+    forms.sort(
+      (a, b) =>
+        Number(b.closed) - Number(a.closed) || (a.closed ? b.area - a.area : 0),
+    );
+  return forms.map((form, i) => ({
+    ...form,
+    ink: style.ink,
+    offset: style.offset,
+    color: style.colors[(i + variation) % style.colors.length],
+  }));
 }

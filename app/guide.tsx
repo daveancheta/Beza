@@ -6,8 +6,8 @@ const steps = [
     "Use your mouse, stylus, or finger to draw right on the canvas.",
   ],
   [
-    "Watch it smooth out",
-    "Lift your pen to smooth the line. Compare both versions and adjust the smoothing.",
+    "Let Beza add color",
+    "Lift your pen to smooth and color your sketch. Try a different style or palette anytime.",
   ],
   [
     "Take it with you",
@@ -17,7 +17,7 @@ const steps = [
 const questions = [
   [
     "What does Beza clean up?",
-    "Beza smooths shaky strokes. Snap shapes can straighten lines and tidy up ovals and upright rectangles drawn in one stroke. You choose the ink color. Beza doesn’t add fills or shading.",
+    "Beza smooths shaky strokes. Snap shapes can straighten lines and tidy up ovals and upright rectangles drawn in one stroke. Redesign adds coordinated colors and outlines. Close a shape to fill it, or switch to Clean to keep your own ink.",
   ],
   [
     "Can I upload an existing sketch?",
@@ -25,7 +25,7 @@ const questions = [
   ],
   [
     "Can I edit the SVG later?",
-    "Yes. Each stroke becomes a separate path. Open the SVG in Figma, Illustrator, or Inkscape to adjust the curves, color, and line weight.",
+    "Yes. The outlines, fills, and shadows are editable SVG paths. Open the SVG in Figma, Illustrator, or Inkscape to adjust the curves, color, and line weight.",
   ],
   [
     "Where are my sketches saved?",

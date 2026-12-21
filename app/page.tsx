@@ -69,8 +69,8 @@ export default function Home() {
             <em>Clean SVGs.</em>
           </h1>
           <p>
-            Draw by hand, smooth out the wobbles, and export
-            <br className="desktop" /> your sketch as an editable SVG.
+            Draw by hand. Beza smooths your lines and adds
+            <br className="desktop" /> color to create an editable SVG.
           </p>
           <button onClick={open}>
             <Pencil />
