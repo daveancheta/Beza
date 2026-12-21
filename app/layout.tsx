@@ -9,7 +9,7 @@ const geist = localFont({
 export const metadata = {
   title: "Beza — Sketch to SVG",
   description:
-    "Draw by hand and turn your strokes into smooth, editable SVG paths.",
+    "Sketch freehand, build characters from ready-made parts, and try four illustration styles. Download your artwork as an editable SVG.",
   icons: { icon: "/beza.svg" },
 };
 

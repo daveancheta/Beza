@@ -1,136 +1,121 @@
 ﻿"use client";
-import { useRef } from "react";
-import { Guide } from "./guide";
-import { Ghost } from "./ghost";
 
+import { useMemo, useRef, useState } from "react";
+import { Guide } from "./guide";
 import { SketchPad } from "./sketch-pad";
-function Pencil() {
+import { Artwork } from "./artwork";
+import { elements, placePart } from "./parts";
+import { pixelArt } from "./pixel";
+import { redesign, rotateStrokes, styles, type Stroke } from "./strokes";
+
+function scene(style: number) {
+  const palette = styles[style].colors;
+  function piece(name: string, x: number, y: number, size: number, angle: number, tone: number) {
+    const item = elements.find(e => e.name === name)!;
+    const layers = placePart(item, [x,y], [x + size, y + size * item.h / item.w], false, palette[tone]);
+    if (style !== 1) layers[0].paint = layers[0].color = palette[tone];
+    layers[0].width = 4;
+    return rotateStrokes(layers, layers.map((_, i) => i), angle);
+  }
+  return [
+    ...piece("Bird", 52, 49, 132, -15, 2),
+    ...piece("Robot", 386, 30, 163, 12, 0),
+    ...piece("Cosmos", 65, 213, 118, -14, 3),
+    ...piece("Chow Chow", 170, 94, 246, -7, 1),
+    ...piece("Cloud", 407, 262, 148, 10, 2),
+  ];
+}
+
+function Preview({ lines, styleIndex }: { lines: Stroke[]; styleIndex: number }) {
+  const forms = redesign(lines, 55, true, styleIndex, 0);
   return (
-    <svg
-      width="19"
-      height="19"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 21l1-6L17 2q1-1 2 0l3 3q1 1 0 2L9 20zM14 5l5 5M4 15l5 5" />
+    <svg viewBox="0 0 600 400" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
+      <path d="M224 87Q188 7 271 41Q303 58 279 68Q254 75 277 38Q308 1 350 45" stroke="#211c30" strokeWidth="3" strokeDasharray="7 8"/>
+      <path d="M36 169l5 16 16 5-16 5-5 16-5-16-16-5 16-5z M452 201l6 19 19 6-19 6-6 19-6-19-19-6 19-6z" fill="#ffdb49" stroke="#211c30" strokeWidth="3"/>
+      <path d="M542 235l17-13m-10 28 24-5M190 354l-9 19m26-15-2 18" stroke="#fa5023" strokeWidth="7"/>
+      {styleIndex === 0 ? (
+        <g transform="scale(5)" shapeRendering="crispEdges">
+          {pixelArt(forms, false).map(([key, d]) => <path key={key} fill={key.split("|")[1]} d={d}/>)}
+        </g>
+      ) : <Artwork forms={forms}/>}
     </svg>
   );
 }
 
 export default function Home() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const starter = useRef<((items: Stroke[], style: number) => void) | null>(null);
+  const [styleIndex, setStyleIndex] = useState(1);
+  const lines = useMemo(() => scene(styleIndex), [styleIndex]);
   const open = () => dialog.current?.showModal();
   return (
     <>
       <header>
-        <a className="brand" href="#">
-          Beza
-        </a>
+        <a className="brand" href="#">Beza</a>
         <nav>
+          <a href="#elements">Elements</a>
           <a href="#how">How it works</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <button onClick={open}>
-          Open canvas <span>↗</span>
-        </button>
+        <button onClick={open}>Open canvas <span>↗</span></button>
       </header>
       <main>
         <section className="intro">
-          <svg className="star" viewBox="0 0 140 140" aria-hidden="true">
-            <path
-              fill="#ffda38"
-              d="M62 18Q70 -1 78 18L91 47L124 49Q141 50 128 63L103 85L110 118Q113 135 98 126L70 108L41 126Q26 135 30 117L37 85L11 62Q-1 50 17 49L49 47Z"
-            />
-            <path strokeWidth="7" d="M58 61v9m24-9v9" />
-            <path d="M54 81Q70 101 86 81" />
-          </svg>
-          <svg className="flower" viewBox="0 0 140 140" aria-hidden="true">
-            <path
-              fill="#ff9ecb"
-              d="M49 32C48 -3 92 -3 91 32C120 7 149 50 112 65C151 72 134 119 100 99C117 137 67 150 66 111C49 148 7 120 34 94C-3 107 -8 58 29 61C-4 40 30 4 49 32Z"
-            />
-            <circle cx="69" cy="68" r="32" fill="#ffde49" />
-            <path strokeWidth="6" d="M59 57v8m20-8v8" />
-            <path d="M55 75Q69 92 83 75" />
-          </svg>
-          <svg className="spring" viewBox="0 0 160 94" aria-hidden="true">
-            <path d="M5 34C50 119 124 47 89 30C58 15 54 100 153 55" />
-          </svg>
-          <svg className="rays" viewBox="0 0 100 90" aria-hidden="true">
-            <path d="M13 55L27 10M38 64L75 23M51 80L91 69" />
-          </svg>
-          <h1>
-            Rough sketches.
-            <br />
-            <em>Clean SVGs.</em>
-          </h1>
-          <p>
-            Draw by hand. Beza smooths your lines and adds
-            <br className="desktop" /> color to create an editable SVG.
-          </p>
-          <button onClick={open}>
-            <Pencil />
-            Start sketching
-          </button>
-        </section>
-        <section
-          className="comparison"
-          aria-label="Illustrated example of a ghost before and after cleanup"
-        >
-          <figure>
-            <figcaption>
-              <Pencil /> Sketch
-            </figcaption>
-            <Ghost rough />
-          </figure>
-          <svg className="arrow" viewBox="0 0 120 60" aria-hidden="true">
-            <path d="M6 38Q55 6 111 32M87 10L113 33L82 47" />
-          </svg>
-          <figure>
-            <figcaption>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                fill="none"
-                strokeWidth="1.8"
-              >
-                <path d="M3 18Q12 -5 21 18M3 6H21" />
-                <path
-                  fill="white"
-                  d="M10 4h4v4h-4zM1 16h4v4H1zM19 16h4v4h-4z"
-                />
+          <div className="pitch">
+            <h1>Sketch it.<br/>Make it yours.</h1>
+            <p>Draw freehand or start with a ready-made character. Mix parts, try four styles, and download an editable SVG.</p>
+            <button onClick={open}>
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 21l1-6L17 2q1-1 2 0l3 3q1 1 0 2L9 20zM14 5l5 5M4 15l5 5" />
               </svg>
-              Clean SVG
-            </figcaption>
-            <Ghost />
-          </figure>
+              Start sketching
+            </button>
+          </div>
+          <div className="sample">
+            <button className="sheet" aria-label="Add this scene to the canvas" onClick={() => starter.current?.(lines, styleIndex)}>
+              <Preview lines={lines} styleIndex={styleIndex}/>
+              <span>Edit this scene ↗</span>
+            </button>
+            <div className="finishes" role="group" aria-label="Preview a style">
+              {styles.map((s,i) => (
+                <button key={s.name} aria-pressed={styleIndex === i} onClick={() => setStyleIndex(i)}>
+                  <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" stroke={s.ink} strokeWidth="1.8" fill={s.colors[0]}>
+                    <path d={["M3 7h5V3h8v4h5v10h-5v4H8v-4H3Z","M21 12a9 9 0 1 0-9 9q3 0 9-9ZM12 21v-5q0-4 4-4h5","M12 6C5-3-4 11 12 21 28 11 19-3 12 6Z","M2 12l5-2-2-7 7 4 6-5-1 7 6 2-6 4 1 7-6-5-7 4 2-6Z"][i]}/>
+                  </svg>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section id="elements">
+          <h2>Pick a starting point</h2>
+          <p>Choose an element to add it to your canvas.</p>
+          <div className="shelf">
+            {elements.map(item => (
+              <button key={item.name} onClick={() => starter.current?.(placePart(item,[300,200],[300,200],false,"#7484ff"),1)}>
+                <svg viewBox="-4 -4 108 108" aria-hidden="true" strokeLinejoin="round">
+                  <g transform={`translate(50 50) scale(${Math.min(1,item.w/item.h)} ${Math.min(1,item.h/item.w)}) translate(-50 -50)`}>
+                    {item.layers.map(([d,fill],i) => <path key={i} d={d} fill={fill} stroke={i ? "none" : "#211c30"} strokeWidth="3"/>)}
+                  </g>
+                </svg>
+                {item.name}
+              </button>
+            ))}
+          </div>
         </section>
         <Guide />
       </main>
       <footer>
         <div>
-          <a className="brand" href="#">
-            Beza
-          </a>
+          <a className="brand" href="#">Beza</a>
           <a href="#how">How it works</a>
           <a href="#faq">FAQ</a>
-          <button onClick={open}>
-            <Pencil />
-            Start sketching
-          </button>
+          <button onClick={open}>Start sketching ↗</button>
         </div>
-        <div>
-          <small>© 2026 Beza</small>
-          <a href="#">Back to top ↑</a>
-        </div>
+        <div><small>© 2026 Beza</small><a href="#">Back to top ↑</a></div>
       </footer>
-      <SketchPad dialog={dialog} />
+      <SketchPad dialog={dialog} starter={starter} />
     </>
   );
 }

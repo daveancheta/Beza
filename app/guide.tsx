@@ -2,12 +2,12 @@
 
 const steps = [
   [
-    "Draw a sketch",
-    "Use your mouse, stylus, or finger to draw right on the canvas.",
+    "Draw or pick an element",
+    "Sketch with a mouse, stylus, or finger. You can also drag a character, flower, or landscape from Elements.",
   ],
   [
-    "Choose your colors",
-    "Choose Color, tap a shape or stroke, then pick a swatch or mix your own color.",
+    "Make it your own",
+    "Move and rotate pieces, then use Color to change individual details. Try Pixel, Sticker, Sorbet, or Comic in Redesign.",
   ],
   [
     "Take it with you",
@@ -15,6 +15,14 @@ const steps = [
   ],
 ];
 const questions = [
+  [
+    "Can I build my own character?",
+    "Yes. Open Parts to choose a body, eyes, ears, and other details. Drag a part onto the canvas, or tap it and draw to set its size. Use Flip horizontally to mirror it before placing it.",
+  ],
+  [
+    "What happens when I pick a starting point?",
+    "Beza adds the element or scene to your current canvas. Drag to move it, use Color to change a detail, or choose Undo to remove the addition.",
+  ],
   [
     "What does Beza clean up?",
     "Beza smooths shaky strokes. Snap shapes can straighten lines and tidy up ovals and upright rectangles drawn in one stroke. Redesign adds outlines and uses your chosen color. Close a shape to fill it, or switch to Clean to keep your own ink.",

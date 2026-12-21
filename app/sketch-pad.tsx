@@ -1,5 +1,6 @@
 ﻿import {
   useLayoutEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -37,8 +38,10 @@ function livePath(points: Stroke["points"]) {
 type History = { past: Stroke[][]; lines: Stroke[]; future: Stroke[][] };
 export function SketchPad({
   dialog,
+  starter,
 }: {
   dialog: RefObject<HTMLDialogElement | null>;
+  starter: RefObject<((items: Stroke[], style: number) => void) | null>;
 }) {
   const [preset, setPreset] = useState<Preset | null>(null);
   const [stamp, setStamp] = useState<(typeof parts)[number] | null>(null);
@@ -116,6 +119,24 @@ export function SketchPad({
     style: number;
   } | null>(null);
   const example = !!saved;
+  useImperativeHandle(starter, () => (items, index) => {
+    setDrawingHistory(({ past, lines }) => ({
+      past: [...past, lines], lines: [...lines, ...items], future: [],
+    }));
+    setSaved(null);
+    select(null);
+    setSelecting(false);
+    setPan(false);
+    setPreset(null);
+    setStamp(null);
+    setMoving("Move");
+    setMoveAll(false);
+    setZoom(100);
+    setMode("Redesign");
+    setStyle(index);
+    if (index === 0) setSoft(false);
+    dialog.current?.showModal();
+  }, [dialog]);
   const { past, lines, future } = example ? robotHistory : drawingHistory;
   const setHistory = example ? setRobotHistory : setDrawingHistory;
   const part = selected === null ? undefined : lines[selected];
