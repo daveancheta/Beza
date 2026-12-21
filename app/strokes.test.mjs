@@ -302,3 +302,40 @@ test("joined outlines move together only in redesign", () => {
   assert.deepEqual(moveTargets(lines, 0, true), [0, 1]);
   assert.deepEqual(moveTargets(lines, 0, false), [0]);
 });
+import { rotateStrokes, rotationCenter } from "./strokes.ts";
+test("rotation keeps accents attached and other parts unchanged", () => {
+  const paw = parts.find((p) => p.name === "Paw");
+  const layers = placePart(paw, [100, 100], [200, 200], false, "#123456");
+  const lines = [...layers, ...layers];
+  const ids = moveTargets(lines, 1, true);
+  const next = rotateStrokes(lines, ids, 90);
+  assert.deepEqual(next[0].points[0], [200, 100]);
+  assert.match(next[1].path, /^M135,126/);
+  assert.equal(next[2], lines[2]);
+  assert.deepEqual(lines[0].points[0], [100, 100]);
+});
+test("rotate all preserves spacing, arc axes and absolute line commands", () => {
+  const oval = {
+    ...shapeGeometry("Oval", [100, 100], [200, 150]),
+    color: "#ffffff",
+    width: 4,
+  };
+  const line = stroke([
+    [250, 200],
+    [300, 250],
+  ]);
+  const ids = [0, 1];
+  const next = rotateStrokes([oval, line], ids, 90);
+  assert.deepEqual(rotationCenter(next, ids), [200, 175]);
+  assert.match(next[0].path, /^M250,75A50 25 90 1 0 250,175/);
+  assert.deepEqual(next[1].points[1], [125, 275]);
+  for (const item of parts) {
+    const layers = placePart(item, [100, 100], [200, 200], false, "#ffffff");
+    const result = rotateStrokes(
+      layers,
+      layers.map((_, i) => i),
+      45,
+    );
+    assert.ok(result.every((l) => !l.path.match(/NaN|Infinity|[HV]/)));
+  }
+});

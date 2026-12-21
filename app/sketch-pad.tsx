@@ -10,6 +10,9 @@ import {
   partColor,
   moveTargets,
   translateStrokes,
+  rotationCenter,
+  rotateStrokes,
+  type Point,
   clean,
   raw,
   redesign,
@@ -47,7 +50,9 @@ export function SketchPad({
   const [panel, setPanel] = useState(true);
   const [dots, setDots] = useState(true);
   const [zoom, setZoom] = useState(100);
-  const [moving, setMoving] = useState(false);
+  const [moving, setMoving] = useState<false | "Move" | "Rotate">(false);
+  const rotating = moving === "Rotate";
+  const [angle, setAngle] = useState(0);
   const [moveAll, setMoveAll] = useState(false);
   const [floating, setFloating] = useState<Stroke[] | null>(null);
   const motion = useRef<{
@@ -55,6 +60,7 @@ export function SketchPad({
     start: DOMPoint;
     ids: number[];
     source: Stroke[];
+    pivot?: Point;
   } | null>(null);
   const [pan, setPan] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
@@ -200,6 +206,14 @@ export function SketchPad({
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
+  function turnSelection(degrees: number) {
+    const ids = moveAll
+      ? lines.map((_, i) => i)
+      : selected === null
+        ? []
+        : moveTargets(lines, selected, redesigning);
+    if (ids.length) commit(rotateStrokes(lines, ids, degrees));
+  }
   function update(e: PointerEvent<SVGSVGElement>) {
     const active = motion.current;
     if (active) {
@@ -209,10 +223,22 @@ export function SketchPad({
       );
       const dx = pos.x - active.start.x,
         dy = pos.y - active.start.y;
-      const next =
-        Math.hypot(dx, dy) < 1
-          ? active.source
-          : translateStrokes(active.source, active.ids, dx, dy);
+      let next = active.source;
+      if (active.pivot) {
+        const [cx, cy] = active.pivot;
+        const a = Math.atan2(active.start.y - cy, active.start.x - cx);
+        const b = Math.atan2(pos.y - cy, pos.x - cx);
+        const step = e.shiftKey ? 15 : 1;
+        const delta =
+          Math.hypot(active.start.x - cx, active.start.y - cy) < 5
+            ? dx
+            : ((b - a) * 180) / Math.PI;
+        const degrees =
+          Math.hypot(dx, dy) < 1 ? 0 : Math.round(delta / step) * step;
+        setAngle(degrees);
+        next = rotateStrokes(active.source, active.ids, degrees, active.pivot);
+      } else if (Math.hypot(dx, dy) >= 1)
+        next = translateStrokes(active.source, active.ids, dx, dy);
       if (e.type === "pointerup") {
         if (next !== active.source && active.source === lines) commit(next);
         cancel();
@@ -281,6 +307,7 @@ export function SketchPad({
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
     motion.current = null;
+    setAngle(0);
     setFloating(null);
     pen.current = null;
     setPreview(null);
@@ -628,21 +655,29 @@ export function SketchPad({
                 </button>
               </div>
             )}
-            <button
-              aria-pressed={moving}
-              title="Drag a part or the whole drawing"
-              onClick={() => {
-                setPreset(null);
-                setStamp(null);
-                setPan(false);
-                setSelecting(false);
-                select(null);
-                setMoveAll(false);
-                setMoving(!moving);
-              }}
-            >
-              Move
-            </button>
+            {(["Move", "Rotate"] as const).map((tool) => (
+              <button
+                key={tool}
+                aria-pressed={moving === tool}
+                title={
+                  tool === "Rotate"
+                    ? "Drag around the center. Hold Shift to snap to 15°"
+                    : "Drag a part or the whole drawing"
+                }
+                onClick={() => {
+                  setPreset(null);
+                  setStamp(null);
+                  setPan(false);
+                  setSelecting(false);
+                  select(null);
+                  setMoveAll(false);
+                  setMoving(moving === tool ? false : tool);
+                }}
+              >
+                {" "}
+                {tool}
+              </button>
+            ))}
             <button
               aria-pressed={selecting}
               onClick={() => {
@@ -697,7 +732,8 @@ export function SketchPad({
             className="viewport"
             data-pan={pan}
             data-color={selecting}
-            data-moving={moving}
+            data-moving={!!moving}
+            data-rotate={rotating}
             data-all={moveAll}
             onPointerDown={(e) => {
               if (!pan || !e.isPrimary) return;
@@ -759,7 +795,9 @@ export function SketchPad({
                     const ids = moveAll
                       ? lines.map((_, i) => i)
                       : moveTargets(lines, Number(target), redesigning);
+                    if (rotating) select(moveAll ? null : Number(target));
                     motion.current = {
+                      pivot: rotating ? rotationCenter(lines, ids) : undefined,
                       id: e.pointerId,
                       start,
                       ids,
@@ -871,11 +909,46 @@ export function SketchPad({
                   </button>
                   <button
                     aria-pressed={moveAll}
-                    onClick={() => setMoveAll(true)}
+                    onClick={() => {
+                      select(null);
+                      setMoveAll(true);
+                    }}
                   >
-                    Move all
+                    {rotating ? "Rotate all" : "Move all"}
                   </button>
-                  <button onClick={() => setMoving(false)}>Done</button>
+                  {rotating && (
+                    <>
+                      <button
+                        aria-label="Rotate left 15 degrees"
+                        disabled={!lines.length || (!moveAll && !part)}
+                        onClick={() => turnSelection(-15)}
+                      >
+                        ↶ 15°
+                      </button>
+                      <output>
+                        {angle
+                          ? angle + "°"
+                          : !moveAll && !part
+                            ? "Select a part"
+                            : "Drag to turn"}
+                      </output>
+                      <button
+                        aria-label="Rotate right 15 degrees"
+                        disabled={!lines.length || (!moveAll && !part)}
+                        onClick={() => turnSelection(15)}
+                      >
+                        15° ↷
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => {
+                      select(null);
+                      setMoving(false);
+                    }}
+                  >
+                    Done
+                  </button>
                 </>
               )}
               {stamp && (

@@ -434,3 +434,80 @@ export function translateStrokes(
   }
   return next;
 }
+
+export function rotationCenter(lines: Stroke[], ids: number[]): Point {
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity;
+  for (const id of ids)
+    for (const [x, y] of lines[id].points) {
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  return [(left + right) / 2, (top + bottom) / 2];
+}
+
+// Preset geometry uses absolute commands. Expand horizontal and vertical
+// segments to lines, and rotate the axes of ellipses with their endpoints.
+function rotatePath(path: string, turn: (p: Point) => Point, degrees: number) {
+  let x = 0,
+    y = 0;
+  return path.replace(
+    /([MLQCHVAZ])([^MLQCHVAZ]*)/g,
+    (_, command: string, args: string) => {
+      if (command === "Z") return "Z";
+      const numbers = args.trim().split(/[ ,]+/).map(Number);
+      if (command === "H" || command === "V") {
+        if (command === "H") x = numbers[0];
+        else y = numbers[0];
+        return "L" + turn([x, y]);
+      }
+      if (command === "A") {
+        numbers[2] = +(numbers[2] + degrees).toFixed(5);
+        x = numbers[5];
+        y = numbers[6];
+        return "A" + numbers.slice(0, 5).join(" ") + " " + turn([x, y]);
+      }
+      const pairs: string[] = [];
+      for (let i = 0; i < numbers.length; i += 2) {
+        x = numbers[i];
+        y = numbers[i + 1];
+        pairs.push(turn([x, y]).join(","));
+      }
+      return command + pairs.join(" ");
+    },
+  );
+}
+
+export function rotateStrokes(
+  lines: Stroke[],
+  ids: number[],
+  degrees: number,
+  center = rotationCenter(lines, ids),
+) {
+  if (!ids.length || !Number.isFinite(degrees) || degrees % 360 === 0)
+    return lines;
+  const theta = (degrees * Math.PI) / 180,
+    c = Math.cos(theta),
+    s = Math.sin(theta);
+  const [cx, cy] = center;
+  function turn([x, y]: Point): Point {
+    return [
+      +(cx + (x - cx) * c - (y - cy) * s).toFixed(5),
+      +(cy + (x - cx) * s + (y - cy) * c).toFixed(5),
+    ];
+  }
+  const next = lines.slice();
+  for (const id of ids) {
+    const line = lines[id];
+    next[id] = {
+      ...line,
+      points: line.points.map(turn),
+      path: line.path ? rotatePath(line.path, turn, degrees) : undefined,
+    };
+  }
+  return next;
+}
