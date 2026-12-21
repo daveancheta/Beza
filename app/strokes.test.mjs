@@ -339,3 +339,24 @@ test("rotate all preserves spacing, arc axes and absolute line commands", () => 
     assert.ok(result.every((l) => !l.path.match(/NaN|Infinity|[HV]/)));
   }
 });
+
+import { elements } from "./parts.ts";
+
+test("ready-made elements keep their colors and move as one object", () => {
+  assert.equal(new Set(elements.map(item => item.name)).size, 14);
+  for (const item of elements) {
+    const layers = placePart(item, [300,200], [300,200], false, "#abcdef");
+    const ids = layers.map((_, i) => i);
+    assert.deepEqual(moveTargets([...layers,...layers], ids.at(-1), true), ids);
+    const turned = rotateStrokes(layers, ids, 30);
+    for (const layer of turned) {
+      assert.match(layer.path, /^M.*Z$/);
+      assert.doesNotMatch(layer.path, /NaN|undefined/);
+    }
+    for (let style = 0; style < 4; style++) {
+      const forms = redesign(layers, 55, true, style, 0);
+      assert.deepEqual(forms.map(f => f.color), item.layers.map(l => l[1]));
+      assert.ok(forms.every(f => f.closed));
+    }
+  }
+});

@@ -22,7 +22,7 @@ import {
 
 import { pixelArt, robot } from "./pixel";
 import { presets, shapeGeometry, type Preset } from "./shapes";
-import { parts, placePart } from "./parts";
+import { elements, parts, placePart } from "./parts";
 import { Artwork } from "./artwork";
 function livePath(points: Stroke["points"]) {
   if (points.length < 3) return raw(points);
@@ -44,6 +44,10 @@ export function SketchPad({
   const [stamp, setStamp] = useState<(typeof parts)[number] | null>(null);
   const [group, setGroup] = useState("Body");
   const [library, setLibrary] = useState(false);
+  const [ready, setReady] = useState(false);
+  const catalog = ready ? elements : parts;
+  const pickup = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const [draggingItem, setDraggingItem] = useState(false);
   const [flip, setFlip] = useState(false);
   const [layers, setLayers] = useState<Stroke[]>([]);
   const [menu, setMenu] = useState(false);
@@ -303,7 +307,46 @@ export function SketchPad({
       });
     }
   }
+  function chooseItem(item: (typeof parts)[number]) {
+    setPan(false);
+    select(null);
+    setSelecting(false);
+    setMoving(false);
+    setPreset(null);
+    setStamp(item);
+    setMenu(false);
+  }
+
+  function dragItem(e: PointerEvent<HTMLButtonElement>, item: (typeof parts)[number]) {
+    const start = pickup.current;
+    const svg = drawing.current;
+    if (!start || start.id !== e.pointerId || !svg) return;
+    const finish = e.type === "pointerup";
+    if (finish) pickup.current = null;
+    if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+    start.moved = true;
+    const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    const rect = viewport.current!.getBoundingClientRect();
+    const inside = x >= 0 && x <= 600 && y >= 0 && y <= 400 &&
+      e.clientX >= rect.left && e.clientX <= rect.right &&
+      e.clientY >= rect.top && e.clientY <= rect.bottom;
+    const placed = inside ? placePart(item, [x,y], [x,y], flip, paint) : [];
+    setDraggingItem(!finish);
+    setLayers(finish ? [] : placed);
+    if (finish) {
+      setMenu(false);
+      if (inside) {
+        chooseItem(item);
+        setStamp(null);
+        setMoveAll(false);
+        setMoving("Move");
+        commit([...lines, ...placed]);
+      }
+    }
+  }
   function cancel() {
+    pickup.current = null;
+    setDraggingItem(false);
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
     motion.current = null;
@@ -496,12 +539,27 @@ export function SketchPad({
             </button>
             <button
               disabled={example}
-              aria-expanded={menu && library}
+              aria-expanded={menu && library && ready}
               aria-controls="shapeMenu"
-              aria-pressed={!!stamp}
               onClick={() => {
+                setReady(true);
+                setGroup("Friends");
                 setLibrary(true);
-                setMenu(!menu || !library);
+                setMenu(!menu || !library || !ready);
+              }}
+            >
+              {stamp && elements.includes(stamp) ? stamp.name : "Elements"} ▾
+            </button>
+            <button
+              disabled={example}
+              aria-expanded={menu && library && !ready}
+              aria-controls="shapeMenu"
+              aria-pressed={!!stamp && parts.includes(stamp)}
+              onClick={() => {
+                setReady(false);
+                setGroup("Body");
+                setLibrary(true);
+                setMenu(!menu || !library || ready);
               }}
             >
               <svg
@@ -516,17 +574,19 @@ export function SketchPad({
                 <circle cx="12" cy="12" r="10" />
                 <path d="M8 9v2m8-2v2m-8 3q4 5 8 0" strokeLinecap="round" />
               </svg>
-              {stamp?.name ?? "Parts"} ▾
+              {stamp && parts.includes(stamp) ? stamp.name : "Parts"} ▾
             </button>
             {menu && library && (
               <div
                 id="shapeMenu"
                 className="partsMenu"
                 role="group"
-                aria-label="Character parts"
+                aria-label={ready ? "Ready-made elements" : "Character parts"}
+                style={{ opacity: draggingItem ? 0 : 1 }}
               >
+                <small className="dropHint">Drag onto the canvas or tap, then draw to size.</small>
                 <div className="partTabs">
-                  {[...new Set(parts.map((item) => item.group))].map((name) => (
+                  {[...new Set(catalog.map((item) => item.group))].map((name) => (
                     <button
                       key={name}
                       aria-pressed={name === group}
@@ -536,21 +596,24 @@ export function SketchPad({
                     </button>
                   ))}
                 </div>
-                {parts
+                {catalog
                   .filter((item) => item.group === group)
                   .map((item) => (
                     <button
                       key={item.name}
                       aria-pressed={stamp === item}
-                      onClick={() => {
-                        setPan(false);
-                        select(null);
-                        setSelecting(false);
-                        setMoving(false);
-                        setPreset(null);
-                        setStamp(item);
-                        setMenu(false);
+                      style={{ touchAction: "none" }}
+                      onPointerDown={(e) => {
+                        if (!e.isPrimary || e.button !== 0) return;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        pickup.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
                       }}
+                      onPointerMove={(e) => dragItem(e, item)}
+                      onPointerUp={(e) => dragItem(e, item)}
+                      onLostPointerCapture={(e) => {
+                        if (pickup.current?.id === e.pointerId) cancel();
+                      }}
+                      onClick={() => chooseItem(item)}
                     >
                       <svg
                         viewBox="-6 -6 112 112"

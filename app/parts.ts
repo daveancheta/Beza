@@ -336,3 +336,87 @@ export function placePart(
     };
   });
 }
+
+const green = "#53bf89", sky = "#69cafa", coral = "#ff805f";
+const face: Layer[] = [
+  [oval(36, 51, 3, 5) + oval(64, 51, 3, 5), ink],
+  ["M43 58 Q50 65 57 58 Q50 72 43 58 Z", ink],
+  [oval(26, 59, 6, 3) + oval(74, 59, 6, 3), pink],
+];
+
+function flower(name: string, petals: number, color: string) {
+  let bloom = "";
+  for (let i = 0; i < petals; i++) {
+    const angle = i * 2 * Math.PI / petals;
+    bloom += oval(50 + 23*Math.cos(angle), 31 + 17*Math.sin(angle), 14, 11);
+  }
+  return part("Flowers", name, 115, 156,
+    "M47 31 H53 V78 Q65 60 89 64 Q84 85 53 85 V97 H47 V79 Q15 79 10 56 Q36 54 47 71 Z",
+    [bloom, color], [oval(50,31,16,12), gold],
+    [oval(45,30,2,3) + oval(55,30,2,3), ink],
+    ["M45 35 Q50 38 55 35 Q50 42 45 35 Z", ink]);
+}
+
+export const elements = [
+  part("Friends", "Robot", 152, 164,
+    "M48 17 V10 Q40 2 50 2 Q60 2 52 10 V17 H78 Q90 17 90 28 V46 Q90 56 77 56 H72 V62 H85 V80 H76 V69 H72 V88 H67 V97 H54 V88 H46 V97 H33 V88 H28 V69 H24 V80 H15 V62 H28 V56 H23 Q10 56 10 46 V28 Q10 17 22 17 Z",
+    ["M27 23 H73 Q83 23 83 33 V40 Q83 50 73 50 H27 Q17 50 17 40 V33 Q17 23 27 23 Z", ink],
+    [oval(34,35,4,6)+oval(66,35,4,6), "#97fff0"],
+    ["M43 40 Q50 45 57 40 Q50 51 43 40 Z", white],
+    ["M34 61 H66 V82 H34 Z", ink], ["M50 79 L39 69 Q39 62 50 67 Q61 62 61 69 Z", coral]),
+  part("Friends", "Bird", 166, 132,
+    "M16 56 L2 34 L25 43 Q26 4 61 5 Q88 6 88 42 Q92 91 49 92 Q21 92 16 68 L3 73 Z",
+    ["M85 34 L100 44 L85 51 Z", gold],
+    ["M19 52 Q54 29 65 62 Q53 95 19 52 Z", sky],
+    [oval(69,32,6,8), ink], [oval(71,29,2,3), white], [oval(65,47,7,4), pink]),
+  part("Friends", "Kitten", 152, 138,
+    "M10 44 L12 6 L37 24 Q50 20 63 24 L88 6 L90 44 Q109 94 50 94 Q-9 94 10 44 Z",
+    ["M17 18 L30 28 L17 34 Z M83 18 L70 28 L83 34 Z", pink],
+    [oval(50,63,19,14),white], ...face),
+  part("Friends", "Bunny", 128, 178,
+    "M22 39 C-8 -8 38 -12 43 34 H57 C62 -12 108 -8 78 39 C110 51 104 95 50 95 C-4 95 -10 51 22 39 Z",
+    [oval(29,21,6,13)+oval(71,21,6,13),pink],
+    [oval(50,66,27,16),white], ...face),
+  part("Friends", "Bear", 146, 136,
+    "M14 36 C-12 14 23 -8 34 19 Q50 14 66 19 C77 -8 112 14 86 36 Q114 94 50 94 Q-14 94 14 36 Z",
+    [oval(50,64,19,15),white], ...face, [oval(50,56,5,3),ink]),
+  part("Friends", "Chow Chow", 164, 156,
+    "M15 27 Q12 4 20 4 Q27 4 34 14 Q41 8 46 11 Q54 5 66 14 Q73 4 80 4 Q88 4 85 27 Q97 32 94 43 Q103 53 94 62 Q98 74 85 78 Q82 90 68 89 Q60 99 50 95 Q40 99 32 89 Q18 90 15 78 Q2 74 6 62 Q-3 53 6 43 Q3 32 15 27 Z",
+    ["M20 26 Q17 5 30 18 Z M80 26 Q83 5 70 18 Z", "#873e25"],
+    ["M20 49 Q16 28 36 29 Q50 19 64 29 Q84 28 80 49 Q90 63 74 71 Q67 83 50 79 Q33 83 26 71 Q10 63 20 49 Z", "#ffb65c"],
+    ["M26 44 Q33 36 41 46 Q31 42 26 44 Z M74 44 Q67 36 59 46 Q69 42 74 44 Z", "#a34e25"],
+    [oval(34, 48, 4, 4) + oval(66, 48, 4, 4), ink],
+    [oval(50, 63, 23, 15), "#ffe0a2"],
+    ["M42 66 H58 V73 C58 85 42 85 42 73 Z", "#433963"],
+    ["M40 57 C38 49 62 49 60 57 Q58 62 52 63 V65 Q57 70 65 63 Q61 75 50 69 Q39 75 35 63 Q43 70 48 65 V63 Q42 62 40 57 Z", ink]),
+  part("Friends", "Fish", 154, 106,
+    "M24 37 Q52 -10 96 46 Q99 50 96 54 Q52 110 24 63 L3 88 L8 50 L3 12 Z",
+    ["M27 35 Q39 50 27 65 Q56 49 27 35 Z", coral],
+    [oval(73,41,6,9),ink],[oval(75,38,2,3),white],[oval(68,58,7,4),pink]),
+  flower("Daisy", 8, "#cfc5ff"),
+  flower("Cosmos", 5, pink),
+  part("Flowers", "Tulip", 110, 160,
+    "M47 49 H53 V82 Q60 62 90 55 Q85 92 50 97 Q15 92 10 55 Q40 62 47 82 Z",
+    ["M12 6 L34 19 L50 2 L66 19 L88 6 Q95 54 50 58 Q5 54 12 6 Z",coral],
+    ["M12 6 Q14 50 50 58 Q28 34 12 6 Z",pink]),
+  part("Nature", "Tree", 148, 176,
+    "M40 59 H60 L66 97 H34 Z",
+    ["M49 70 C-8 87 -3 40 16 35 C10 17 28 12 34 16 C41 -4 72 2 72 22 C94 18 97 37 91 42 C110 64 83 81 49 70 Z",green],
+    [oval(33,38,6,5)+oval(67,51,6,5),coral]),
+  part("Nature", "Sun", 144, 144,
+    "M50 1 L61 19 L79 9 L80 29 L99 32 L86 50 L99 68 L80 71 L79 91 L61 81 L50 99 L39 81 L21 91 L20 71 L1 68 L14 50 L1 32 L20 29 L21 9 L39 19 Z",
+    [oval(50,50,33,33),gold], ...face),
+  part("Nature", "Cloud", 172, 103,
+    "M23 89 C-4 89 -5 44 15 41 C13 15 31 6 42 21 C60 -9 81 13 81 39 C104 36 105 89 79 89 Z",
+    ...face),
+  part("Nature", "Mountain", 190, 130,
+    "M2 92 L34 20 L45 44 L63 5 L98 92 Z",
+    ["M45 44 L63 5 L79 45 L65 36 L58 51 L53 38 Z M24 43 L34 20 L43 41 L34 35 Z",white],
+    ["M2 92 Q30 58 62 80 Q80 63 98 92 Z",green]),
+].map(item => ({
+  ...item,
+  layers: item.layers.map(([d, fill], i): Layer => [d, i ? fill : ({
+    Bird: gold, Kitten: "#ffac58", Bunny: "#ffe3ee", Bear: "#d99060",
+    "Chow Chow": "#df762d", Fish: sky, Tree: "#995b45", Sun: coral, Cloud: "#c9ecff", Mountain: "#8991e5",
+  } as Record<string, string>)[item.name] ?? (item.group === "Flowers" ? green : "#7484ff")]),
+}));
