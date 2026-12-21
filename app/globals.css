@@ -165,6 +165,43 @@ h1 {
   text-align: center;
 }
 #elements p { margin: 14px auto 30px; }
+#sketch-to-svg {
+  width: min(88%, 920px);
+  margin: clamp(72px, 9vw, 120px) auto;
+  text-align: center;
+}
+#sketch-to-svg p {
+  max-width: 58ch;
+  margin: 18px auto 40px;
+  text-wrap: balance;
+}
+.sketchPair {
+  display: grid;
+  grid-template-columns: 1fr 11% 1fr;
+  align-items: center;
+  gap: 3%;
+}
+.sketchPair figure {
+  margin: 0;
+  padding: 6% 4%;
+  border: 2px solid;
+  border-radius: clamp(14px, 2vw, 24px);
+  background: var(--dots), white;
+  transform: rotate(-3deg);
+  box-shadow: 3px 4px var(--ink);
+}
+.sketchPair figure:last-child {
+  background: #ffd4e7;
+  transform: rotate(3deg);
+}
+.sketchPair svg { display: block; width: 100%; }
+.sketchPair figcaption {
+  justify-content: center;
+  margin-top: 4%;
+  font-size: clamp(12px, 1.7vw, 19px);
+  font-weight: 700;
+}
+#sketch-to-svg button { margin: 44px auto 0; }
 .shelf {
   max-width: 1100px;
   margin: auto;

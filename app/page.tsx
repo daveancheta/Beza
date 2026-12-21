@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Guide } from "./guide";
+import { Ghost } from "./ghost";
 import { SketchPad } from "./sketch-pad";
 import { Artwork } from "./artwork";
 import { elements, placePart } from "./parts";
@@ -103,6 +104,24 @@ export default function Home() {
               </button>
             ))}
           </div>
+        </section>
+        <section id="sketch-to-svg" aria-labelledby="sketch-title">
+          <h2 id="sketch-title">From sketch to SVG</h2>
+          <p>Draw a rough outline, smooth your strokes with Clean, then add color in Redesign. Download your drawing as an editable SVG.</p>
+          <div className="sketchPair">
+            <figure>
+              <Ghost rough />
+              <figcaption>Freehand sketch</figcaption>
+            </figure>
+            <svg viewBox="0 0 100 60" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 41 Q42 7 93 31 M71 8 L93 31 L64 46" />
+            </svg>
+            <figure>
+              <Ghost />
+              <figcaption>Editable SVG</figcaption>
+            </figure>
+          </div>
+          <button onClick={open}>Start sketching <span>↗</span></button>
         </section>
         <Guide />
       </main>
