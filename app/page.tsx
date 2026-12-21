@@ -1,5 +1,6 @@
 ﻿"use client";
 import { useRef, useState } from "react";
+import { Guide } from "./guide";
 import { Ghost } from "./ghost";
 
 type Point = [number, number];
@@ -147,32 +148,25 @@ export default function Home() {
             <Ghost />
           </figure>
         </section>
-        <section id="how">
-          <h2>How it works</h2>
-          <ol>
-            <li>Sketch with your mouse, stylus, or finger.</li>
-            <li>Beza smooths each stroke as you draw.</li>
-            <li>Download your SVG and edit it in your favorite vector app.</li>
-          </ol>
-        </section>
-        <section id="faq">
-          <h2>FAQ</h2>
-          <details>
-            <summary>What does Beza clean up?</summary>Beza softens small
-            jitters in your lines. The ghost shows an illustrated example of a
-            finished design. The sketch pad exports single-color strokes and
-            leaves coloring to you.
-          </details>
-          <details>
-            <summary>Can I upload an existing sketch?</summary>For now, you can
-            draw directly on the canvas. Image uploads aren’t supported yet.
-          </details>
-          <details>
-            <summary>Where are my sketches saved?</summary>Your sketch stays in
-            this tab. Download the SVG before refreshing or leaving the page.
-          </details>
-        </section>
+        <Guide />
       </main>
+      <footer>
+        <div>
+          <a className="brand" href="#">
+            Beza
+          </a>
+          <a href="#how">How it works</a>
+          <a href="#faq">FAQ</a>
+          <button onClick={open}>
+            <Pencil />
+            Start sketching
+          </button>
+        </div>
+        <div>
+          <small>© 2026 Beza</small>
+          <a href="#">Back to top ↑</a>
+        </div>
+      </footer>
       <dialog ref={dialog} aria-label="Sketch pad">
         <div>
           <strong>Sketch pad</strong>

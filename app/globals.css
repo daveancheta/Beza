@@ -17,8 +17,7 @@ a {
   color: inherit;
   text-decoration: none;
 }
-a:hover,
-summary:hover {
+a:hover {
   color: var(--orange);
 }
 header,
@@ -234,62 +233,6 @@ dialog > svg {
   background: var(--dots), white;
   border: 1px solid #ddd;
 }
-@media (prefers-reduced-motion: no-preference) {
-  button,
-  figure {
-    transition: transform 0.2s ease;
-  }
-  button:hover {
-    transform: translateY(-3px);
-  }
-  figure:hover {
-    transform: rotate(0) translateY(-4px);
-  }
-  @keyframes bob {
-    50% {
-      translate: 0 -7px;
-    }
-  }
-  .flower,
-  .star {
-    animation: bob 4s ease-in-out infinite;
-  }
-  .flower {
-    animation-delay: -2s;
-  }
-}
-#how,
-#faq {
-  width: min(88%, 760px);
-  margin: 100px auto;
-  line-height: 1.6;
-  font-size: 18px;
-}
-h2 {
-  font-size: 42px;
-  letter-spacing: -0.06em;
-  margin-bottom: 20px;
-}
-li,
-details {
-  padding: 16px 0;
-}
-li::marker {
-  color: var(--orange);
-  font-weight: 700;
-}
-details {
-  border-top: 1px solid #ddd;
-  color: #564e47;
-}
-summary {
-  cursor: pointer;
-  color: var(--ink);
-  font-weight: 600;
-}
-details[open] summary {
-  margin-bottom: 12px;
-}
 dialog {
   width: min(94%, 720px);
   border: none;
@@ -397,12 +340,324 @@ dialog div:last-child button:last-child {
   .intro {
     margin: 85px auto 54px;
   }
-  #how,
+}
+#how,
+#faq,
+footer > div {
+  width: min(88%, 1060px);
+  margin-inline: auto;
+}
+#how,
+#faq {
+  margin-block: clamp(80px, 10vw, 150px);
+  scroll-margin-top: 48px;
+}
+h2 {
+  font-size: clamp(40px, 5vw, 64px);
+  letter-spacing: -0.065em;
+  line-height: 1.08;
+  font-weight: 820;
+}
+#how h2 {
+  text-align: center;
+}
+#how ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.art {
+  display: grid;
+  place-items: center;
+  border: 2px solid;
+  border-radius: 20px;
+  box-shadow: 3px 4px var(--ink);
+  position: relative;
+  background: #ffdf69;
+  padding: 24px 0;
+}
+li:nth-child(2) .art {
+  background: #8de8bf;
+}
+li:nth-child(3) .art {
+  background: #ffb4d6;
+}
+.art span {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  border-radius: 50%;
+  background: #fffaf0;
+  border: 2px solid;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+.art svg {
+  width: 64%;
+  max-width: 216px;
+}
+h3 {
+  margin: 0;
+  font-size: clamp(21px, 2vw, 26px);
+  letter-spacing: -0.045em;
+}
+#how h3 {
+  margin: 24px 0 6px;
+}
+#how p,
+#faq p {
+  font-size: 17px;
+  margin: 0;
+  width: auto;
+  max-width: none;
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+}
+#faq {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 24px;
+}
+#faq h2 span {
+  color: var(--orange);
+  display: inline-block;
+  transform: rotate(12deg);
+}
+.question {
+  border-bottom: 1.5px solid;
+}
+.question:first-child {
+  border-top: 1.5px solid;
+}
+.question button {
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+  text-align: left;
+  justify-content: space-between;
+  padding: 22px 0;
+  font-size: clamp(18px, 1.6vw, 21px);
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+.question span {
+  flex: none;
+  border: 1.8px solid;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffdc50;
+}
+.question span:before,
+.question span:after {
+  content: "";
+  grid-area: 1/1;
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+}
+.question span:after {
+  transform: rotate(90deg);
+}
+.question button[aria-expanded="true"] span {
+  background: #8de8bf;
+  transform: rotate(180deg);
+}
+.question button[aria-expanded="true"] span:after {
+  transform: rotate(0);
+}
+.answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.answer > div {
+  overflow: hidden;
+}
+.answer[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.answer p {
+  padding: 0 36px 24px 0;
+}
+footer {
+  background: #ffdc50;
+  border-top: 2px solid;
+  padding: 20px 0;
+}
+footer > div {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 24px 0;
+  font-weight: 600;
+}
+footer .brand {
+  margin-right: auto;
+}
+footer > div:last-child {
+  justify-content: space-between;
+  border-top: 1px solid;
+  font-size: 15px;
+}
+footer small {
+  font-size: 14px;
+}
+footer a:hover {
+  color: #903315;
+}
+@media (max-width: 850px) {
   #faq {
-    margin: 65px auto;
-    font-size: 16px;
+    grid-template-columns: 1fr;
+    gap: 36px;
   }
-  h2 {
-    font-size: 34px;
+  #how ol {
+    gap: 20px;
+  }
+  .art span {
+    left: 7px;
+    top: 7px;
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) {
+  #how ol {
+    grid-template-columns: 1fr;
+    gap: 38px;
+    max-width: 390px;
+    margin: 36px auto 0;
+  }
+  #how h3 {
+    margin-top: 18px;
+    font-size: 24px;
+  }
+  .art span {
+    left: 16px;
+    top: 16px;
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+  }
+  footer > div {
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 14px;
+  }
+  footer button {
+    order: -1;
+    font-size: 13px;
+    padding: 11px 15px;
+  }
+  footer .brand {
+    order: -2;
+    width: calc(100% - 190px);
+  }
+  footer > div:first-child:after {
+    content: "";
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  :root {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  button,
+  figure {
+    transition:
+      transform 0.48s var(--ease),
+      background-color 0.25s,
+      box-shadow 0.3s;
+  }
+  :is(header, .intro, footer, dialog) button:enabled:hover {
+    transform: translateY(-3px);
+  }
+  .intro button:active {
+    translate: 2px 3px;
+    box-shadow: 1px 2px var(--ink);
+  }
+  figure:hover {
+    transform: rotate(0) translateY(-6px);
+  }
+  .star,
+  .flower {
+    animation: float 6s ease-in-out infinite;
+  }
+  .flower {
+    animation-delay: -3s;
+  }
+  @keyframes float {
+    50% {
+      translate: 0 -9px;
+      rotate: 5deg;
+    }
+  }
+  .arrow path,
+  .spring path {
+    animation: ink 0.95s ease-in-out both;
+    stroke-dasharray: 350;
+    animation-delay: 0.25s;
+  }
+  @keyframes ink {
+    from {
+      stroke-dashoffset: 350;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .seen .trace {
+    stroke-dasharray: 1;
+    animation: draw 1.2s ease-in-out both;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .seen .tool,
+  dialog[open] {
+    animation: arrive 0.65s var(--ease) both;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .answer {
+    transition:
+      grid-template-rows 0.4s var(--ease),
+      opacity 0.28s;
+  }
+  .question span,
+  .question span:after {
+    transition:
+      transform 0.45s var(--ease),
+      background-color 0.3s;
+  }
+  .question button:hover span {
+    background: #ffb4d6;
   }
 }

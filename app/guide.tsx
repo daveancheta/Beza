@@ -1,0 +1,187 @@
+﻿import { useEffect, useRef, useState } from "react";
+
+const steps = [
+  [
+    "Draw a sketch",
+    "Use your mouse, stylus, or finger to draw right on the canvas.",
+  ],
+  [
+    "Watch it smooth out",
+    "Beza softens little wobbles as you draw, keeping the shape of your stroke.",
+  ],
+  [
+    "Take it with you",
+    "Download your SVG to resize, recolor, or refine in a vector editor.",
+  ],
+];
+const questions = [
+  [
+    "What does Beza clean up?",
+    "Beza smooths small jitters in each line. The colorful ghost above is an illustration. Your sketch exports as single-color lines on a transparent background.",
+  ],
+  [
+    "Can I upload an existing sketch?",
+    "Image uploads aren’t available yet. Open the canvas to sketch directly in your browser.",
+  ],
+  [
+    "Can I edit the SVG later?",
+    "Yes. Each stroke becomes a separate path. Open the SVG in Figma, Illustrator, or Inkscape to adjust the curves, color, and line weight.",
+  ],
+  [
+    "Where are my sketches saved?",
+    "Your drawing stays in this tab, even if you close the sketch pad. Download your SVG before refreshing or leaving the page.",
+  ],
+];
+
+function StepArt({ index }: { index: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 220 136"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      {index === 0 ? (
+        <>
+          <path
+            className="trace"
+            pathLength="1"
+            d="M31 103C39 94 70 34 78 54S45 124 65 109S123 34 118 58S82 135 121 98"
+          />
+          <g className="tool">
+            <path
+              fill="#ff844b"
+              d="M121 98l6-28 56-57q6-6 12 0l9 9q5 5 0 11l-56 57z"
+            />
+            <path
+              fill="#ffa5ce"
+              d="M171 25l12-12q6-6 12 0l9 9q5 5 0 11l-12 12z"
+            />
+            <path fill="#fff9ea" d="M121 98l6-28 21 20z" />
+            <path d="M138 79l43-44M124 88l7 6M106 28l-7-13M87 33l-13-8" />
+          </g>
+        </>
+      ) : index === 1 ? (
+        <>
+          <path strokeWidth="2" d="M31 99L72 18M149 117l40-82" />
+          <path
+            className="trace"
+            pathLength="1"
+            strokeWidth="6"
+            d="M31 99C72 18 149 117 189 35"
+          />
+          <g fill="#fff">
+            <circle cx="72" cy="18" r="6" />
+            <circle cx="149" cy="117" r="6" />
+            <rect x="22" y="90" width="18" height="18" />
+            <rect x="180" y="26" width="18" height="18" />
+          </g>
+          <path className="tool" fill="#ffda45" d="M111 66l41 18-18 6-6 18z" />
+        </>
+      ) : (
+        <>
+          <g className="tool">
+            <path fill="white" d="M69 123V12h60l27 27v84z" />
+            <path fill="#ffd843" d="M129 12v27h27z" />
+            <rect
+              x="53"
+              y="61"
+              width="115"
+              height="44"
+              rx="10"
+              fill="#ffda45"
+            />
+            <text
+              x="110"
+              y="93"
+              stroke="none"
+              fill="currentColor"
+              fontSize="29"
+              fontWeight="850"
+              textAnchor="middle"
+            >
+              .SVG
+            </text>
+          </g>
+          <path
+            className="trace"
+            pathLength="1"
+            d="M42 52l-13-9m25-4-6-16m132 46 15-9m-12 24 18 1"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function Guide() {
+  const list = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState<number | null>(null);
+  useEffect(() => {
+    if (!list.current || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting) {
+            entry.target.classList.add("seen");
+            observer.unobserve(entry.target);
+          }
+      },
+      { threshold: 0.3 },
+    );
+    for (const item of list.current.children) observer.observe(item);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <>
+      <section id="how">
+        <h2>How it works</h2>
+        <ol ref={list}>
+          {steps.map(([title, body], i) => (
+            <li key={title}>
+              <div className="art">
+                <span aria-hidden="true">{i + 1}</span>
+                <StepArt index={i} />
+              </div>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section id="faq">
+        <h2>
+          Questions<span>?</span>
+        </h2>
+        <div>
+          {questions.map(([title, body], i) => (
+            <div className="question" key={title}>
+              <h3>
+                <button
+                  aria-expanded={active === i}
+                  aria-controls={"answer-" + i}
+                  onClick={() => setActive(active === i ? null : i)}
+                >
+                  {title}
+                  <span aria-hidden="true" />
+                </button>
+              </h3>
+              <div
+                className="answer"
+                id={"answer-" + i}
+                aria-hidden={active !== i}
+              >
+                <div>
+                  <p>{body}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
