@@ -39,7 +39,7 @@ export function runs(pixels: string[], width: number) {
   return [...paths];
 }
 
-export function pixelArt(forms: Forms, palette: string[]) {
+export function pixelArt(forms: Forms, palette: string[], soft = true) {
   if (!forms.length) return [];
   const buffer = document.createElement("canvas");
   buffer.width = cols;
@@ -110,7 +110,7 @@ export function pixelArt(forms: Forms, palette: string[]) {
       else pixels[i] = color;
     }
   }
-  return runs(pixels, cols);
+  return soft ? softPaths(pixels, cols) : runs(pixels, cols);
 }
 
 export function robot(): Stroke[] {
@@ -181,4 +181,74 @@ export function robot(): Stroke[] {
     box(-2, x + 1, 51, 9, 8, 2);
   }
   return lines;
+}
+
+// Follow each color's exposed grid edges. Keep the painted side on the
+// right, including around holes and diagonal contacts.
+export function softPaths(pixels: string[], width: number) {
+  const stride = width + 1;
+  const paints = new Map<string, Map<number, number[]>>();
+  for (let i = 0; i < pixels.length; i++) {
+    const color = pixels[i];
+    if (!color) continue;
+    const x = i % width,
+      v = i + Math.floor(i / width);
+    const edges = paints.get(color) ?? new Map<number, number[]>();
+    paints.set(color, edges);
+    function add(a: number, b: number) {
+      const ends = edges.get(a) ?? [];
+      ends.push(b);
+      edges.set(a, ends);
+    }
+    if (pixels[i - width] !== color) add(v, v + 1);
+    if (x === width - 1 || pixels[i + 1] !== color) add(v + 1, v + 1 + stride);
+    if (pixels[i + width] !== color) add(v + 1 + stride, v + stride);
+    if (!x || pixels[i - 1] !== color) add(v + stride, v);
+  }
+  const xy = (v: number) => [v % stride, Math.floor(v / stride)];
+  function toward(a: number, b: number) {
+    const [x, y] = xy(a),
+      [u, v] = xy(b);
+    return x + Math.sign(u - x) * 0.375 + "," + (y + Math.sign(v - y) * 0.375);
+  }
+  return Array.from(paints, ([color, edges]): [string, string] => {
+    let d = "";
+    for (const start of edges.keys()) {
+      while (edges.has(start)) {
+        const ring: number[] = [];
+        let at = start,
+          delta = 0;
+        do {
+          ring.push(at);
+          const ends = edges.get(at)!;
+          const right =
+            Math.abs(delta) === 1 ? delta * stride : -Math.sign(delta);
+          const j = ends.length > 1 ? Math.max(0, ends.indexOf(at + right)) : 0;
+          const next = ends.splice(j, 1)[0];
+          if (!ends.length) edges.delete(at);
+          delta = next - at;
+          at = next;
+        } while (at !== start);
+        const corners = ring.filter(
+          (v, i) =>
+            2 * v !==
+            ring[(i + ring.length - 1) % ring.length] +
+              ring[(i + 1) % ring.length],
+        );
+        corners.forEach((v, i) => {
+          const prev = corners[(i + corners.length - 1) % corners.length],
+            next = corners[(i + 1) % corners.length];
+          d +=
+            (i ? "L" : "M") +
+            toward(v, prev) +
+            "Q" +
+            xy(v) +
+            " " +
+            toward(v, next);
+        });
+        d += "Z";
+      }
+    }
+    return [color, d];
+  });
 }

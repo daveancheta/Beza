@@ -122,3 +122,13 @@ test("robot preserves the face and highlight layers", () => {
   assert.ok(forms.some((f) => f.tone === -2 && f.closed));
   assert.ok(forms.every((f) => !f.d.includes("NaN")));
 });
+
+import { softPaths } from "./pixel.ts";
+test("soft pixel corners preserve islands and holes", () => {
+  const ring = softPaths(["a", "a", "a", "a", "", "a", "a", "a", "a"], 3)[0][1];
+  assert.equal(ring.match(/Z/g).length, 2);
+  assert.equal(ring.match(/Q/g).length, 8);
+  const islands = softPaths(["a", "", "", "a"], 2)[0][1];
+  assert.equal(islands.match(/Z/g).length, 2);
+  assert.equal(softPaths(["a", "a", "a", "a"], 2)[0][1].match(/Q/g).length, 4);
+});

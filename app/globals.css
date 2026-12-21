@@ -231,16 +231,20 @@ figure:last-child figcaption {
 }
 dialog > svg {
   background: var(--dots), white;
-  border: 1px solid #ddd;
+  border: 1px solid #e6e0d7;
 }
 dialog {
-  width: min(94%, 720px);
+  width: min(95%, 780px);
+  color: var(--ink);
+  background: #fffdf8;
+  box-shadow: 0 24px 90px #241c1540;
   border: none;
   padding: 20px;
   border-radius: 20px;
 }
 dialog::backdrop {
-  background: #15152577;
+  background: #211c1866;
+  backdrop-filter: blur(6px);
 }
 dialog div {
   justify-content: space-between;
@@ -256,7 +260,7 @@ dialog > svg {
   border-radius: 12px;
 }
 dialog button {
-  background: #eee;
+  background: #f1eee8;
   color: black;
 }
 dialog .close {
@@ -584,7 +588,7 @@ footer a:hover {
       background-color 0.25s,
       box-shadow 0.3s;
   }
-  :is(header, .intro, footer, dialog) button:enabled:hover {
+  :is(header, .intro, footer) button:enabled:hover {
     transform: translateY(-3px);
   }
   .intro button:active {
@@ -696,7 +700,7 @@ dialog select {
   padding: 4px;
 }
 dialog .modes {
-  background: #eee;
+  background: #f1eee8;
   border-radius: 24px;
   padding: 3px;
 }
@@ -796,5 +800,123 @@ dialog > svg {
   dialog .sampleRow {
     flex-wrap: wrap;
     gap: 6px;
+  }
+}
+
+dialog .settings {
+  padding-top: 14px;
+  border-top: 1px solid #e9e5de;
+}
+dialog strong {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+dialog select {
+  border: 1px solid #ded8cd;
+  color: var(--ink);
+  background: white;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+dialog label {
+  font-size: 13px;
+  font-weight: 550;
+}
+dialog input[type="checkbox"] {
+  appearance: none;
+  border-radius: 16px;
+  width: 30px;
+  height: 18px;
+  background: #d4cfc6;
+  padding: 3px;
+}
+dialog input[type="checkbox"]:before {
+  content: "";
+  display: block;
+  background: white;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 1px 3px #0002;
+}
+dialog input[type="checkbox"]:checked {
+  background: #208561;
+}
+dialog input[type="checkbox"]:checked:before {
+  transform: translateX(12px);
+}
+dialog input:disabled,
+dialog select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+dialog .palette {
+  flex-wrap: wrap;
+}
+dialog .palette i {
+  border: 0;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+dialog .palette label {
+  margin-right: 8px;
+}
+dialog .actions button:last-child {
+  background: var(--ink);
+  color: white;
+  border: none;
+}
+dialog .actions button:last-child:enabled:hover {
+  background: #443932;
+}
+dialog .modes button[aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 5px #33241220;
+}
+dialog .modes button:not([aria-pressed="true"]):hover {
+  background: #e6e1d9;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog button,
+  dialog input,
+  dialog input:before,
+  dialog .palette i {
+    transition:
+      background-color 0.22s,
+      color 0.22s,
+      box-shadow 0.22s,
+      transform 0.25s var(--ease);
+  }
+  dialog button:enabled:active {
+    transform: scale(0.97);
+  }
+  dialog[open]::backdrop {
+    animation: fadeIn 0.25s ease-out;
+  }
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 540px) {
+  dialog .settings {
+    grid-template-columns: auto auto;
+    gap: 8px;
+  }
+  dialog label {
+    font-size: 12px;
+    gap: 4px;
+  }
+  dialog .palette label {
+    margin-right: 0;
+  }
+  dialog .palette i {
+    width: 12px;
+    height: 12px;
+  }
+  dialog select {
+    padding: 4px;
   }
 }

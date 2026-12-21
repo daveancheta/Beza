@@ -9,11 +9,23 @@ import { clean, raw, redesign, styles, type Stroke } from "./strokes";
 
 import { pixelArt, robot } from "./pixel";
 import { Artwork } from "./artwork";
+function livePath(points: Stroke["points"]) {
+  if (points.length < 3) return raw(points);
+  let d = "M" + points[0];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i],
+      [u, v] = points[i + 1];
+    d += "Q" + x + "," + y + " " + (x + u) / 2 + "," + (y + v) / 2;
+  }
+  return d + "L" + points.at(-1);
+}
 export function SketchPad({
   dialog,
 }: {
   dialog: RefObject<HTMLDialogElement | null>;
 }) {
+  const [soft, setSoft] = useState(true);
+  const frame = useRef<number | null>(null);
   const drawing = useRef<SVGSVGElement>(null);
   const pen = useRef<{ id: number; stroke: Stroke } | null>(null);
   const [preview, setPreview] = useState<Stroke | null>(null);
@@ -44,9 +56,18 @@ export function SketchPad({
         (_, i) => colors[(i + variation) % colors.length],
       );
       return (
-        <g transform="scale(5)" shapeRendering="crispEdges">
-          {pixelArt(forms, palette).map(([fill, d]) => (
-            <path key={fill} fill={fill} d={d} />
+        <g
+          transform="scale(5)"
+          shapeRendering={soft ? "geometricPrecision" : "crispEdges"}
+        >
+          {pixelArt(forms, palette, soft).map(([fill, d]) => (
+            <path
+              key={fill}
+              fill={fill}
+              stroke={soft ? fill : undefined}
+              strokeWidth={soft ? 0.16 : 0}
+              d={d}
+            />
           ))}
         </g>
       );
@@ -60,6 +81,7 @@ export function SketchPad({
       />
     ));
   }, [
+    soft,
     pixel,
     example,
     lines,
@@ -100,9 +122,17 @@ export function SketchPad({
       setLines((prev) => [...prev, current.stroke]);
       setRedo([]);
       cancel();
-    } else setPreview({ ...current.stroke, points: points.slice() });
+    } else if (frame.current === null) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = null;
+        if (pen.current === current)
+          setPreview({ ...current.stroke, points: points.slice() });
+      });
+    }
   }
   function cancel() {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
     pen.current = null;
     setPreview(null);
   }
@@ -135,7 +165,7 @@ export function SketchPad({
     >
       <div>
         <strong>Sketch pad</strong>
-        <div className="modes">
+        <div className="modes" role="group" aria-label="Drawing version">
           {["Original", "Clean", "Redesign"].map((label) => (
             <button
               key={label}
@@ -219,7 +249,18 @@ export function SketchPad({
       </div>
       {mode === "Redesign" && (
         <div className="palette">
-          <span>Auto color</span>
+          {pixel ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={soft}
+                onChange={(e) => setSoft(e.target.checked)}
+              />
+              Soft edges
+            </label>
+          ) : (
+            <span>Auto color</span>
+          )}
           {styles[style].colors.map((_, i) => (
             <i
               key={i}
@@ -265,7 +306,7 @@ export function SketchPad({
         {paths}
         {preview && (
           <path
-            d={raw(preview.points)}
+            d={original ? raw(preview.points) : livePath(preview.points)}
             stroke={preview.color}
             strokeWidth={preview.width}
           />
