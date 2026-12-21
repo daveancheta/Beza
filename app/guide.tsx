@@ -1,5 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 
+import { elements } from "./parts";
+
 const steps = [
   [
     "Draw or pick an element",
@@ -11,10 +13,14 @@ const steps = [
   ],
   [
     "Take it with you",
-    "Download your SVG to resize, recolor, or refine in a vector editor.",
+    "Download an editable SVG for your website, app, presentation, or animation.",
   ],
 ];
 const questions = [
+  [
+    "Can I animate my SVG?",
+    "Beza exports a static SVG. To animate individual parts on a website, paste the SVG markup into your HTML, give a path or group a class, and apply CSS keyframes to it. You can also import the file into an SVG animation editor.",
+  ],
   [
     "Can I build my own character?",
     "Yes. Open Parts to choose a body, eyes, ears, and other details. Drag a part onto the canvas, or tap it and draw to set its size. Use Flip horizontally to mirror it before placing it.",
@@ -125,6 +131,51 @@ function StepArt({ index }: { index: number }) {
   );
 }
 
+const bird = elements.find(item => item.name === "Bird")!;
+// Keep the rounded shoulder behind the cheek throughout the upstroke.
+const flightWing = "M54 60 C53 47 38 48 13 52 Q14 59 23 62 Q19 64 17 64 C26 76 49 80 54 60 Z";
+const feathers = [
+  ["Gold", "#ffcf49"],
+  ["Mint", "#68dfb9"],
+  ["Rose", "#ff91bf"],
+  ["Lilac", "#b6a1ff"],
+];
+
+function ProjectDemo() {
+  const [color, setColor] = useState(feathers[0][1]);
+  const [play, setPlay] = useState(0);
+  return (
+    <section id="projects" aria-labelledby="projects-title">
+      <div>
+        <h2 id="projects-title">Use it in your projects</h2>
+        <p>Turn a sketch into an app icon, a website mascot, or an illustration for your slides. SVGs stay sharp at any size, and you can edit individual shapes and colors.</p>
+        <p>Beza exports a static SVG. Add CSS to your website to make a wing flap or a character bounce.</p>
+      </div>
+      <div className="birdDemo">
+        <svg viewBox="0 0 320 180" role="img" aria-label="Bird with a customizable body and animated wing">
+          <ellipse cx="160" cy="159" rx="61" ry="6" fill="#211c3020"/>
+          <g transform="translate(67 16) scale(1.85 1.46)">
+            <g key={play} className={play ? "birdFlight" : undefined}>
+              {bird.layers.map(([d, fill], i) => (
+                <path key={i} d={i === 2 ? flightWing : d} fill={i ? fill : color}
+                  className={i === 2 ? "birdWing" : undefined}
+                  stroke={i ? "none" : "#211c30"} strokeWidth="3" strokeLinejoin="round"/>
+              ))}
+            </g>
+          </g>
+        </svg>
+        <div className="birdControls" role="group" aria-label="Customize the bird">
+          {feathers.map(([name, value]) => (
+            <button key={name} aria-label={name} aria-pressed={color === value}
+              style={{ backgroundColor: value }} onClick={() => setColor(value)} />
+          ))}
+          <button onClick={() => setPlay(n => n + 1)}>▶ Animate</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Guide() {
   const list = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -160,6 +211,7 @@ export function Guide() {
           ))}
         </ol>
       </section>
+      <ProjectDemo />
       <section id="faq">
         <h2>
           Questions<span>?</span>
