@@ -1084,3 +1084,33 @@ html:has(.studio[open]) {
     transform: none;
   }
 }
+#shapeMenu.partsMenu {
+  width: min(356px, 94vw);
+  max-height: min(60dvh, 380px);
+}
+#shapeMenu .partTabs {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  background: #f6f4ef;
+  border-radius: 12px;
+  padding: 4px;
+}
+#shapeMenu .partTabs button {
+  padding: 7px;
+  font-weight: 640;
+}
+#shapeMenu .partTabs button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #211c1820;
+  color: #ad3b18;
+}
+#shapeMenu.partsMenu .freehand[aria-pressed="true"] {
+  background: #ffe6d9;
+}
+@media (max-height: 530px) {
+  #shapeMenu.partsMenu {
+    max-height: 48dvh;
+  }
+}

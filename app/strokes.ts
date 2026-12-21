@@ -168,6 +168,9 @@ export function clean(points: Point[], strength: number, shapes: boolean) {
 }
 
 export type Stroke = {
+  component?: boolean;
+  accent?: boolean;
+  open?: boolean;
   path?: string;
   paint?: string;
   tone?: number;
@@ -301,9 +304,19 @@ export function redesign(
 ) {
   const style = styles[styleIndex];
   const forms = contours(lines).map(
-    ({ points, width, tone, index, paint, path: preset }) => {
+    ({
+      points,
+      width,
+      tone,
+      index,
+      paint,
+      component,
+      accent,
+      open,
+      path: preset,
+    }) => {
       const { w, h } = bounds(points);
-      const closed = !!preset || loop(points);
+      const closed = !open && (!!preset || loop(points));
       const path =
         preset ??
         (tone === undefined ? clean(points, strength, shapes) : raw(points));
@@ -313,6 +326,9 @@ export function redesign(
         closed,
         tone,
         paint,
+        component,
+        accent,
+        open,
         area: w * h,
         span: Math.max(w, h),
         width: Math.max(2, width * style.weight),
@@ -320,12 +336,16 @@ export function redesign(
       };
     },
   );
-  // Large fills go behind facial features and fine linework regardless of drawing order.
-  if (!lines.some((line) => line.tone !== undefined))
+  // Keep character pieces in placement order, including their accent layers.
+  if (!lines.some((line) => line.tone !== undefined)) {
+    const firstPart = forms.findIndex((form) => form.component);
+    const overlay = firstPart < 0 ? [] : forms.splice(firstPart);
     forms.sort(
       (a, b) =>
         Number(b.closed) - Number(a.closed) || (a.closed ? b.area - a.area : 0),
     );
+    forms.push(...overlay);
+  }
   return forms.map((form) => ({
     ...form,
     ink: style.ink,

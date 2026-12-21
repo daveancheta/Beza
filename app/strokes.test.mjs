@@ -213,3 +213,45 @@ test("tap placement fits the sheet and reverse dragging preserves the shape", ()
     );
   }
 });
+import { parts, placePart } from "./parts.ts";
+test("every character piece supports tap, drag, mirror and all redesign styles", () => {
+  assert.equal(new Set(parts.map((p) => p.name)).size, 36);
+  for (const item of parts) {
+    const tap = placePart(item, [599, 399], [599, 399], false, "#ff8844");
+    assert.ok(
+      tap[0].points.every(([x, y]) => x >= 0 && x <= 600 && y >= 0 && y <= 400),
+    );
+    const layers = placePart(item, [110, 140], [10, 40], true, "#ff8844");
+    assert.equal(layers.length, item.layers.length);
+    for (const style of [0, 1, 2, 3]) {
+      const result = redesign(layers, 80, true, style, 0);
+      assert.deepEqual(
+        result.map((f) => f.d),
+        layers.map((l) => l.path),
+      );
+      assert.ok(result.every((f) => !f.d.match(/NaN|Infinity|undefined/)));
+      assert.deepEqual(
+        result.map((f) => f.color),
+        layers.map((l) => l.paint),
+      );
+    }
+  }
+});
+test("mirror swaps the arm horizontally and leaves open smiles open", () => {
+  const arm = parts.find((item) => item.name === "Arm");
+  assert.match(
+    placePart(arm, [0, 0], [100, 100], true, "#ffffff")[0].path,
+    /^M18 9/,
+  );
+  const smile = parts.find((item) => item.name === "Smile");
+  assert.equal(
+    redesign(
+      placePart(smile, [0, 0], [100, 100], false, "#ffffff"),
+      55,
+      true,
+      0,
+      0,
+    )[0].closed,
+    false,
+  );
+});

@@ -17,6 +17,7 @@ import {
 
 import { pixelArt, robot } from "./pixel";
 import { presets, shapeGeometry, type Preset } from "./shapes";
+import { parts, placePart } from "./parts";
 import { Artwork } from "./artwork";
 function livePath(points: Stroke["points"]) {
   if (points.length < 3) return raw(points);
@@ -35,6 +36,11 @@ export function SketchPad({
   dialog: RefObject<HTMLDialogElement | null>;
 }) {
   const [preset, setPreset] = useState<Preset | null>(null);
+  const [stamp, setStamp] = useState<(typeof parts)[number] | null>(null);
+  const [group, setGroup] = useState("Body");
+  const [library, setLibrary] = useState(false);
+  const [flip, setFlip] = useState(false);
+  const [layers, setLayers] = useState<Stroke[]>([]);
   const [menu, setMenu] = useState(false);
   const [panel, setPanel] = useState(true);
   const [dots, setDots] = useState(true);
@@ -143,15 +149,18 @@ export function SketchPad({
         </g>
       );
     }
-    return strokes.map(({ points, color, width, path }, i) => (
-      <path
-        key={i}
-        data-part={i}
-        d={path ?? (original ? raw(points) : clean(points, strength, shapes))}
-        stroke={color}
-        strokeWidth={width}
-      />
-    ));
+    return strokes.map(
+      ({ points, color, width, path, component, open, accent }, i) => (
+        <path
+          key={i}
+          data-part={i}
+          d={path ?? (original ? raw(points) : clean(points, strength, shapes))}
+          fill={component && !open ? color : "none"}
+          stroke={accent ? "none" : component && !open ? "#211c30" : color}
+          strokeWidth={width}
+        />
+      ),
+    );
   }, [soft, pixel, lines, mode, original, strength, shapes, style]);
   useLayoutEffect(() => {
     drawing.current
@@ -183,13 +192,22 @@ export function SketchPad({
     if (!current || current.id !== e.pointerId) return;
     const matrix = e.currentTarget.getScreenCTM()!.inverse();
     const { points } = current.stroke;
-    if (preset) {
+    if (preset || stamp) {
       const pos = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix);
       const end: Stroke["points"][number] = [
         Math.max(0, Math.min(600, pos.x)),
         Math.max(0, Math.min(400, pos.y)),
       ];
       if (!points.length) points.push(end);
+      if (stamp) {
+        const placed = placePart(stamp, points[0], end, flip, paint);
+        if (e.type === "pointerup") {
+          commit([...lines, ...placed]);
+          cancel();
+        } else setLayers(placed);
+        return;
+      }
+      if (!preset) return;
       const shape = {
         ...current.stroke,
         ...shapeGeometry(preset, points[0], end),
@@ -227,6 +245,7 @@ export function SketchPad({
     frame.current = null;
     pen.current = null;
     setPreview(null);
+    setLayers([]);
   }
   function undo() {
     if (!past.length) return;
@@ -256,11 +275,14 @@ export function SketchPad({
         setMenu(false);
       }}
       onCancel={(e) => {
-        if (menu || preset) {
+        if (menu || preset || stamp) {
           e.preventDefault();
           cancel();
           if (menu) setMenu(false);
-          else setPreset(null);
+          else {
+            setPreset(null);
+            setStamp(null);
+          }
         }
       }}
       onToggle={(e) => {
@@ -309,7 +331,9 @@ export function SketchPad({
         </div>
         <button
           className="export"
-          disabled={(!example && !lines.length) || !!preview}
+          disabled={
+            (!example && !lines.length) || !!preview || layers.length > 0
+          }
           onClick={download}
         >
           <svg
@@ -358,7 +382,9 @@ export function SketchPad({
               ↷
             </button>
             <button
-              disabled={example || !lines.length || !!preview}
+              disabled={
+                example || !lines.length || !!preview || layers.length > 0
+              }
               title="Clear canvas (undo available)"
               onClick={() => {
                 cancel();
@@ -372,10 +398,13 @@ export function SketchPad({
             </button>
             <button
               disabled={example}
-              aria-expanded={menu}
+              aria-expanded={menu && !library}
               aria-controls="shapeMenu"
               aria-pressed={!!preset}
-              onClick={() => setMenu(!menu)}
+              onClick={() => {
+                setLibrary(false);
+                setMenu(!menu || library);
+              }}
             >
               <svg
                 width="17"
@@ -391,7 +420,104 @@ export function SketchPad({
               </svg>
               {preset ?? "Shapes"} ▾
             </button>
-            {menu && (
+            <button
+              disabled={example}
+              aria-expanded={menu && library}
+              aria-controls="shapeMenu"
+              aria-pressed={!!stamp}
+              onClick={() => {
+                setLibrary(true);
+                setMenu(!menu || !library);
+              }}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 9v2m8-2v2m-8 3q4 5 8 0" strokeLinecap="round" />
+              </svg>
+              {stamp?.name ?? "Parts"} ▾
+            </button>
+            {menu && library && (
+              <div
+                id="shapeMenu"
+                className="partsMenu"
+                role="group"
+                aria-label="Character parts"
+              >
+                <div className="partTabs">
+                  {[...new Set(parts.map((item) => item.group))].map((name) => (
+                    <button
+                      key={name}
+                      aria-pressed={name === group}
+                      onClick={() => setGroup(name)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                {parts
+                  .filter((item) => item.group === group)
+                  .map((item) => (
+                    <button
+                      key={item.name}
+                      aria-pressed={stamp === item}
+                      onClick={() => {
+                        setPan(false);
+                        select(null);
+                        setSelecting(false);
+                        setPreset(null);
+                        setStamp(item);
+                        setMenu(false);
+                      }}
+                    >
+                      <svg
+                        viewBox="-6 -6 112 112"
+                        width="54"
+                        height="46"
+                        aria-hidden="true"
+                      >
+                        <g
+                          transform={
+                            "translate(50 50) scale(" +
+                            (flip ? -1 : 1) * Math.min(1, item.w / item.h) +
+                            " " +
+                            Math.min(1, item.h / item.w) +
+                            ") translate(-50 -50)"
+                          }
+                          strokeLinejoin="round"
+                          strokeLinecap="round"
+                        >
+                          {item.layers.map(([d, fill], i) => (
+                            <path
+                              key={i}
+                              d={d}
+                              fill={!d.endsWith("Z") ? "none" : (fill ?? paint)}
+                              stroke={i ? "none" : "#211c30"}
+                              strokeWidth={d.endsWith("Z") ? 5 : 9}
+                            />
+                          ))}
+                        </g>
+                      </svg>
+                      {item.name}
+                    </button>
+                  ))}
+                <button
+                  className="freehand"
+                  aria-pressed={flip}
+                  onClick={() => setFlip(!flip)}
+                >
+                  Flip horizontally {flip ? "✓" : ""}
+                </button>
+              </div>
+            )}
+            {menu && !library && (
               <div id="shapeMenu" role="group" aria-label="Choose a shape">
                 {presets.map((kind) => (
                   <button
@@ -401,6 +527,7 @@ export function SketchPad({
                       setPan(false);
                       select(null);
                       setSelecting(false);
+                      setStamp(null);
                       setPreset(kind);
                       setMenu(false);
                     }}
@@ -440,6 +567,7 @@ export function SketchPad({
                   className="freehand"
                   onClick={() => {
                     setPreset(null);
+                    setStamp(null);
                     setMenu(false);
                     setPan(false);
                     setSelecting(false);
@@ -456,6 +584,7 @@ export function SketchPad({
                 setPan(false);
                 select(null);
                 setPreset(null);
+                setStamp(null);
                 setSelecting(!selecting);
               }}
             >
@@ -470,6 +599,7 @@ export function SketchPad({
                 setSelecting(false);
                 select(null);
                 setPreset(null);
+                setStamp(null);
                 setPan(!pan);
               }}
             >
@@ -568,6 +698,15 @@ export function SketchPad({
                 }}
               >
                 {paths}
+                {layers.map((layer, i) => (
+                  <path
+                    key={i}
+                    d={layer.path}
+                    fill={layer.open ? "none" : layer.paint}
+                    stroke={layer.accent ? "none" : "#211c30"}
+                    strokeWidth={layer.width}
+                  />
+                ))}
                 {preview && (
                   <path
                     d={
@@ -619,9 +758,17 @@ export function SketchPad({
             </div>
           ) : (
             <div className="bottomTools">
-              {preset && (
+              {stamp && (
+                <button aria-pressed={flip} onClick={() => setFlip(!flip)}>
+                  Flip
+                </button>
+              )}
+              {(preset || stamp) && (
                 <button
-                  onClick={() => setPreset(null)}
+                  onClick={() => {
+                    setPreset(null);
+                    setStamp(null);
+                  }}
                   title="Return to freehand drawing"
                 >
                   Pencil
@@ -782,6 +929,7 @@ export function SketchPad({
                 select(null);
                 setMenu(false);
                 setPreset(null);
+                setStamp(null);
                 setSelecting(!saved);
                 if (saved) {
                   setMode(saved.mode);

@@ -4,8 +4,22 @@ export function Artwork({ forms }: { forms: ReturnType<typeof redesign> }) {
   return (
     <>
       {forms.map(
-        ({ d, closed, ink, color, width, span, offset, index, paint }) => {
-          const detail = span < 18;
+        ({
+          d,
+          closed,
+          ink,
+          color,
+          width,
+          span,
+          offset,
+          index,
+          paint,
+          accent,
+          open,
+        }) => {
+          const detail = open || span < 18;
+          if (accent)
+            return <path key={index} data-part={index} d={d} fill={color} />;
           const ribbon = !closed && !detail;
           return (
             <g

@@ -63,7 +63,12 @@ export function pixelArt(forms: Forms, soft = true) {
     else ctx.stroke(path);
     const data = ctx.getImageData(0, 0, cols, rows).data;
     const inside = (i: number) => data[i * 4 + 3] >= 110;
-    const detail = tone === -2 || (!closed && span < 35) || span < 17;
+    const detail =
+      form.accent ||
+      form.open ||
+      tone === -2 ||
+      (!closed && span < 35) ||
+      span < 17;
     const edge = Math.max(1, Math.round(width / 5));
     for (let i = 0; i < pixels.length; i++) {
       const x = i % cols;
