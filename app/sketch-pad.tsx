@@ -16,6 +16,7 @@ import {
 } from "./strokes";
 
 import { pixelArt, robot } from "./pixel";
+import { presets, shapeGeometry, type Preset } from "./shapes";
 import { Artwork } from "./artwork";
 function livePath(points: Stroke["points"]) {
   if (points.length < 3) return raw(points);
@@ -33,6 +34,8 @@ export function SketchPad({
 }: {
   dialog: RefObject<HTMLDialogElement | null>;
 }) {
+  const [preset, setPreset] = useState<Preset | null>(null);
+  const [menu, setMenu] = useState(false);
   const [panel, setPanel] = useState(true);
   const [dots, setDots] = useState(true);
   const [zoom, setZoom] = useState(100);
@@ -140,11 +143,11 @@ export function SketchPad({
         </g>
       );
     }
-    return strokes.map(({ points, color, width }, i) => (
+    return strokes.map(({ points, color, width, path }, i) => (
       <path
         key={i}
         data-part={i}
-        d={original ? raw(points) : clean(points, strength, shapes)}
+        d={path ?? (original ? raw(points) : clean(points, strength, shapes))}
         stroke={color}
         strokeWidth={width}
       />
@@ -180,6 +183,23 @@ export function SketchPad({
     if (!current || current.id !== e.pointerId) return;
     const matrix = e.currentTarget.getScreenCTM()!.inverse();
     const { points } = current.stroke;
+    if (preset) {
+      const pos = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix);
+      const end: Stroke["points"][number] = [
+        Math.max(0, Math.min(600, pos.x)),
+        Math.max(0, Math.min(400, pos.y)),
+      ];
+      if (!points.length) points.push(end);
+      const shape = {
+        ...current.stroke,
+        ...shapeGeometry(preset, points[0], end),
+      };
+      if (e.type === "pointerup") {
+        commit([...lines, shape]);
+        cancel();
+      } else setPreview(shape);
+      return;
+    }
     const samples = e.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const event of [...samples, e.nativeEvent]) {
       const pos = new DOMPoint(event.clientX, event.clientY).matrixTransform(
@@ -231,7 +251,18 @@ export function SketchPad({
       ref={dialog}
       className="studio"
       aria-label="Sketch pad"
-      onClose={cancel}
+      onClose={() => {
+        cancel();
+        setMenu(false);
+      }}
+      onCancel={(e) => {
+        if (menu || preset) {
+          e.preventDefault();
+          cancel();
+          if (menu) setMenu(false);
+          else setPreset(null);
+        }
+      }}
       onToggle={(e) => {
         if (e.currentTarget.open)
           setPanel(!window.matchMedia("(max-width: 800px)").matches);
@@ -298,7 +329,18 @@ export function SketchPad({
       </div>
       <div className="desk" data-panel={panel}>
         <section className="workarea" aria-label="Canvas">
-          <div className="tools">
+          <div
+            className="tools"
+            onClickCapture={(e) => {
+              if (
+                menu &&
+                !(e.target as Element).closest(
+                  "#shapeMenu,[aria-controls=shapeMenu]",
+                )
+              )
+                setMenu(false);
+            }}
+          >
             <button
               disabled={!past.length}
               aria-label="Undo"
@@ -329,10 +371,91 @@ export function SketchPad({
               Clear
             </button>
             <button
+              disabled={example}
+              aria-expanded={menu}
+              aria-controls="shapeMenu"
+              aria-pressed={!!preset}
+              onClick={() => setMenu(!menu)}
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="11" height="11" rx="2" />
+                <circle cx="15" cy="15" r="6" fill="white" />
+              </svg>
+              {preset ?? "Shapes"} ▾
+            </button>
+            {menu && (
+              <div id="shapeMenu" role="group" aria-label="Choose a shape">
+                {presets.map((kind) => (
+                  <button
+                    key={kind}
+                    aria-pressed={kind === preset}
+                    onClick={() => {
+                      setPan(false);
+                      select(null);
+                      setSelecting(false);
+                      setPreset(kind);
+                      setMenu(false);
+                    }}
+                  >
+                    <svg
+                      viewBox="-2 -2 28 28"
+                      width="27"
+                      height="27"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={
+                          shapeGeometry(
+                            kind,
+                            [0, 0],
+                            [
+                              24,
+                              kind === "Oval" || kind === "Rectangle" ? 16 : 24,
+                            ],
+                          ).path
+                        }
+                        transform={
+                          kind === "Oval" || kind === "Rectangle"
+                            ? "translate(0 4)"
+                            : undefined
+                        }
+                        fill={paint}
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    {kind}
+                  </button>
+                ))}
+                <button
+                  className="freehand"
+                  onClick={() => {
+                    setPreset(null);
+                    setMenu(false);
+                    setPan(false);
+                    setSelecting(false);
+                    select(null);
+                  }}
+                >
+                  Freehand pencil
+                </button>
+              </div>
+            )}
+            <button
               aria-pressed={selecting}
               onClick={() => {
                 setPan(false);
                 select(null);
+                setPreset(null);
                 setSelecting(!selecting);
               }}
             >
@@ -346,6 +469,7 @@ export function SketchPad({
               onClick={() => {
                 setSelecting(false);
                 select(null);
+                setPreset(null);
                 setPan(!pan);
               }}
             >
@@ -411,6 +535,10 @@ export function SketchPad({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 onPointerDown={(e) => {
+                  if (menu) {
+                    setMenu(false);
+                    return;
+                  }
                   if (selecting && e.isPrimary && e.button === 0) {
                     const id = (e.target as Element)
                       .closest("[data-part]")
@@ -443,8 +571,12 @@ export function SketchPad({
                 {preview && (
                   <path
                     d={
-                      original ? raw(preview.points) : livePath(preview.points)
+                      preview.path ??
+                      (original
+                        ? raw(preview.points)
+                        : livePath(preview.points))
                     }
+                    fill={preview.path && redesigning ? preview.paint : "none"}
                     stroke={preview.color}
                     strokeWidth={preview.width}
                   />
@@ -487,6 +619,14 @@ export function SketchPad({
             </div>
           ) : (
             <div className="bottomTools">
+              {preset && (
+                <button
+                  onClick={() => setPreset(null)}
+                  title="Return to freehand drawing"
+                >
+                  Pencil
+                </button>
+              )}
               <button
                 aria-label="Zoom out"
                 disabled={zoom <= 50}
@@ -640,6 +780,8 @@ export function SketchPad({
                 setPan(false);
                 setZoom(100);
                 select(null);
+                setMenu(false);
+                setPreset(null);
                 setSelecting(!saved);
                 if (saved) {
                   setMode(saved.mode);

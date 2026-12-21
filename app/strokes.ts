@@ -168,6 +168,7 @@ export function clean(points: Point[], strength: number, shapes: boolean) {
 }
 
 export type Stroke = {
+  path?: string;
   paint?: string;
   tone?: number;
   points: Point[];
@@ -238,7 +239,7 @@ function loop(p: Point[]) {
 // Join nearby stroke ends in either direction, committing only completed loops.
 function contours(lines: Stroke[]) {
   const used = new Set<number>();
-  const closed = lines.map((line) => loop(line.points));
+  const closed = lines.map((line) => !!line.path || loop(line.points));
   const groups: (Stroke & { index: number })[] = [];
   for (const [i, line] of lines.entries()) {
     if (used.has(i)) continue;
@@ -299,23 +300,26 @@ export function redesign(
   variation: number,
 ) {
   const style = styles[styleIndex];
-  const forms = contours(lines).map(({ points, width, tone, index, paint }) => {
-    const { w, h } = bounds(points);
-    const closed = loop(points);
-    const path =
-      tone === undefined ? clean(points, strength, shapes) : raw(points);
-    const d = closed && !path.endsWith("Z") ? path + " Z" : path;
-    return {
-      d,
-      closed,
-      tone,
-      paint,
-      area: w * h,
-      span: Math.max(w, h),
-      width: Math.max(2, width * style.weight),
-      index,
-    };
-  });
+  const forms = contours(lines).map(
+    ({ points, width, tone, index, paint, path: preset }) => {
+      const { w, h } = bounds(points);
+      const closed = !!preset || loop(points);
+      const path =
+        preset ??
+        (tone === undefined ? clean(points, strength, shapes) : raw(points));
+      const d = closed && !path.endsWith("Z") ? path + " Z" : path;
+      return {
+        d,
+        closed,
+        tone,
+        paint,
+        area: w * h,
+        span: Math.max(w, h),
+        width: Math.max(2, width * style.weight),
+        index,
+      };
+    },
+  );
   // Large fills go behind facial features and fine linework regardless of drawing order.
   if (!lines.some((line) => line.tone !== undefined))
     forms.sort(

@@ -186,3 +186,30 @@ test("manual colors survive sorting, style switches and joined outlines", () => 
   assert.equal(outline[1].index, 2);
   assert.equal(outline[1].color, small.paint);
 });
+
+import { presets, shapeGeometry } from "./shapes.ts";
+test("presets stay closed, colored and exact across smoothing levels", () => {
+  for (const kind of presets) {
+    const geometry = shapeGeometry(kind, [220, 160], [100, 60]);
+    const line = { ...stroke(geometry.points), ...geometry, paint: "#ef5600" };
+    for (const strength of [0, 55, 100]) {
+      const [form] = redesign([line], strength, true, 1, 0);
+      assert.equal(form.d, geometry.path);
+      assert.match(form.d, /Z$/);
+      assert.equal(form.closed, true);
+      assert.equal(form.color, line.paint);
+    }
+  }
+});
+test("tap placement fits the sheet and reverse dragging preserves the shape", () => {
+  for (const kind of presets) {
+    const tap = shapeGeometry(kind, [599, 399], [599, 399]);
+    assert.ok(
+      tap.points.every(([x, y]) => x >= 0 && x <= 600 && y >= 0 && y <= 400),
+    );
+    assert.deepEqual(
+      shapeGeometry(kind, [120, 180], [40, 50]),
+      shapeGeometry(kind, [40, 50], [120, 180]),
+    );
+  }
+});
