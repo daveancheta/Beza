@@ -316,6 +316,19 @@ export function SketchPad({
               ↷
             </button>
             <button
+              disabled={example || !lines.length || !!preview}
+              title="Clear canvas (undo available)"
+              onClick={() => {
+                cancel();
+                select(null);
+                setSelecting(false);
+                setPan(false);
+                commit([]);
+              }}
+            >
+              Clear
+            </button>
+            <button
               aria-pressed={selecting}
               onClick={() => {
                 setPan(false);

@@ -1004,6 +1004,9 @@ html:has(.studio[open]) {
   flex-wrap: wrap;
   justify-content: center;
 }
+.tools button[aria-pressed] + button[aria-pressed] {
+  margin-inline-start: clamp(4px, 1vw, 12px);
+}
 @media (max-width: 520px) {
   .tools button,
   .tools button:nth-child(-n + 2) {
