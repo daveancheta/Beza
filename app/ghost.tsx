@@ -1,5 +1,5 @@
 ﻿export function Ghost({ rough = false }: { rough?: boolean }) {
-  const ink = rough ? "#46464c" : "#12131a";
+  const ink = rough ? "#46464c" : "#211c18";
   return (
     <svg className="ghost" viewBox="0 0 340 250" aria-hidden="true">
       {rough && (
@@ -42,16 +42,16 @@
           />
           <path d="M284 197l17 7m-8-28 24 2" />
           <path
-            fill={rough ? "none" : "#546aff"}
+            fill={rough ? "none" : "#61e6af"}
             d="M49 193C95 175 89 125 109 79C142 3 248 14 261 90C267 126 248 144 269 180C288 214 241 232 217 206C195 249 146 232 143 211C116 242 82 225 80 213C53 218 34 200 49 193Z"
           />
           <path
-            fill={rough ? "url(#hatch)" : "#3046ed"}
+            fill={rough ? "url(#hatch)" : "#26bd8a"}
             stroke="none"
             d="M47 197Q92 184 102 119Q98 194 133 185Q160 180 170 162Q163 204 200 194Q227 188 254 145Q255 163 268 183C285 215 236 224 217 201C193 245 150 229 144 206Q106 242 81 210Q54 215 47 197Z"
           />
           <path
-            fill={rough ? "none" : "#546aff"}
+            fill={rough ? "none" : "#61e6af"}
             d="M241 137C297 77 324 113 263 163M144 159C76 175 85 107 134 130"
           />
           <g fill={ink} stroke="none" transform="rotate(-11 200 105)">
@@ -69,13 +69,13 @@
               d="M177 119Q198 124 216 117C215 154 180 151 177 119Z"
             />
             <path
-              stroke={rough ? ink : "#ffb4bf"}
+              stroke={rough ? ink : "#ff788b"}
               strokeWidth="4"
               d="M145 116l-3 6m11-6-3 6m85-6-3 6m11-6-3 6"
             />
           </g>
           <path
-            stroke={rough ? "#aaa" : "#acbaff"}
+            stroke={rough ? "#aaa" : "#caffdf"}
             d="M132 76Q144 55 164 50M176 47l3-1"
           />
         </g>

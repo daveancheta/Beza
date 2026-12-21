@@ -2,14 +2,16 @@
   box-sizing: border-box;
 }
 :root {
-  --blue: #415aff;
-  --ink: #141419;
+  --orange: #fa5023;
+  --ink: #211c18;
   --dots: radial-gradient(#dedfe6 0.9px, transparent 1px) center/18px 18px;
 }
 body {
   margin: 0;
   color: var(--ink);
-  background: #fdfdfb;
+  background:
+    radial-gradient(#eae2cd 0.85px, transparent 1px) center/22px 22px,
+    #fffaeb;
 }
 a {
   color: inherit;
@@ -17,7 +19,7 @@ a {
 }
 a:hover,
 summary:hover {
-  color: var(--blue);
+  color: var(--orange);
 }
 header,
 nav,
@@ -73,7 +75,7 @@ button span {
   line-height: 1;
 }
 button:hover {
-  background: #313139;
+  background: #443a32;
 }
 button:disabled {
   opacity: 0.45;
@@ -83,7 +85,7 @@ button:disabled {
   text-align: center;
   position: relative;
   max-width: 1060px;
-  margin: clamp(50px, 7vh, 96px) auto 56px;
+  margin: clamp(50px, 6vh, 80px) auto 74px;
 }
 h1,
 h2,
@@ -92,98 +94,169 @@ figure {
 }
 h1 {
   font-size: clamp(58px, 7.3vw, 105px);
-  letter-spacing: -0.078em;
+  letter-spacing: -0.07em;
   line-height: 1;
-  font-weight: 740;
+  font-weight: 840;
 }
 em {
-  color: var(--blue);
+  color: var(--orange);
   font-style: normal;
 }
 p {
-  color: #575860;
+  color: #564e47;
   font-size: clamp(17px, 1.46vw, 21px);
   letter-spacing: -0.025em;
   line-height: 1.5;
-  margin: 25px auto 29px;
+  margin: 32px auto 29px;
 }
 .intro button {
   margin: auto;
-  background: var(--blue);
+  background: var(--orange);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 720;
   padding: 17px 28px;
   font-size: 17px;
-  box-shadow: 0 3px 0 #263acb;
+  box-shadow: 4px 5px 0 var(--ink);
 }
 .intro button:hover,
 dialog div:last-child button:last-child:hover {
-  background: #3247df;
+  background: #ff7447;
+}
+em {
+  position: relative;
+  display: inline-block;
+}
+em:after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 1%;
+  bottom: -0.085em;
+  height: 0.1em;
+  border-top: 0.055em solid var(--orange);
+  border-radius: 50%;
+  transform: rotate(-1deg);
 }
 .star,
-.loop,
+.flower,
+.spring,
+.rays,
 .arrow {
   fill: none;
-  stroke: var(--blue);
-  stroke-width: 5;
+  stroke: var(--ink);
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
   position: absolute;
+  pointer-events: none;
+}
+.star,
+.flower {
+  filter: drop-shadow(2px 4px 0 var(--ink));
 }
 .star {
-  width: 9%;
-  left: 5%;
-  top: 20%;
-  transform: rotate(-12deg);
-}
-.loop {
   width: 12%;
-  right: 3%;
-  top: 33%;
+  left: 1%;
+  top: 14%;
+  transform: rotate(-16deg);
 }
-.comparison,
-dialog > svg {
-  background: var(--dots), white;
-  border: 1px solid #dedee4;
-  border-radius: 24px;
+.flower {
+  width: 12%;
+  right: 2%;
+  top: 40%;
+  transform: rotate(14deg);
+}
+.spring {
+  width: 13%;
+  left: 11%;
+  top: 64%;
+  stroke: #16ae7b;
+  stroke-width: 6;
+}
+.rays {
+  width: 6%;
+  right: 10%;
+  top: 2%;
+  stroke: var(--orange);
+  stroke-width: 9;
 }
 .comparison {
   position: relative;
   display: flex;
-  width: min(88%, 1060px);
+  justify-content: space-between;
+  width: min(86%, 1000px);
   margin: auto;
-  padding: 32px 3% 24px;
-  box-shadow: 0 6px 18px #19193805;
 }
 figure {
-  width: 50%;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 15px;
+  width: 43%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  position: relative;
+  padding: 32px 0 16px;
+  background: var(--dots), white;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 4px 5px var(--ink);
+  transform: rotate(-3deg);
+}
+figure:last-child {
+  transform: rotate(3deg);
+  background: #d9f8e9;
 }
 figcaption {
-  background: #f3f3f5;
-  font-size: 14px;
-  font-weight: 580;
+  position: absolute;
+  top: -18px;
+  justify-self: center;
+  background: #ffda45;
+  font-size: 15px;
+  font-weight: 680;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 7px 18px;
   border-radius: 30px;
-  transform: rotate(-4deg);
+  border: 2px solid var(--ink);
 }
 figure:last-child figcaption {
-  background: #eef0ff;
-  color: #344bea;
-  transform: rotate(3deg);
+  background: #ffa5ce;
 }
 .ghost {
-  width: 76%;
+  width: 83%;
   max-width: 350px;
 }
 .arrow {
   width: 10%;
   left: 45%;
-  top: 50%;
-  stroke: var(--ink);
-  stroke-width: 4;
+  top: 36%;
+  stroke-width: 5;
+}
+dialog > svg {
+  background: var(--dots), white;
+  border: 1px solid #ddd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  figure {
+    transition: transform 0.2s ease;
+  }
+  button:hover {
+    transform: translateY(-3px);
+  }
+  figure:hover {
+    transform: rotate(0) translateY(-4px);
+  }
+  @keyframes bob {
+    50% {
+      translate: 0 -7px;
+    }
+  }
+  .flower,
+  .star {
+    animation: bob 4s ease-in-out infinite;
+  }
+  .flower {
+    animation-delay: -2s;
+  }
 }
 #how,
 #faq {
@@ -202,12 +275,12 @@ details {
   padding: 16px 0;
 }
 li::marker {
-  color: var(--blue);
+  color: var(--orange);
   font-weight: 700;
 }
 details {
   border-top: 1px solid #ddd;
-  color: #575860;
+  color: #564e47;
 }
 summary {
   cursor: pointer;
@@ -249,7 +322,10 @@ dialog div:first-child button {
   height: 36px;
 }
 dialog div:last-child button:last-child {
-  background: var(--blue);
+  background: var(--orange);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 720;
 }
 @media (max-width: 760px) {
   header {
@@ -272,17 +348,25 @@ dialog div:last-child button:last-child {
   h1 {
     font-size: 11vw;
   }
-  .intro {
-    margin: 62px auto 44px;
-  }
+
   .star {
-    top: -16%;
-    left: 10%;
+    top: -68px;
+    width: min(12%, 60px);
+    left: 5%;
   }
-  .loop {
-    top: 27%;
-    right: 2%;
-    width: 10%;
+  .flower {
+    top: -65px;
+    width: min(12%, 60px);
+    right: 6%;
+  }
+  .spring {
+    top: 74%;
+    left: 3%;
+  }
+  .rays {
+    top: 76%;
+    right: 6%;
+    width: 8%;
   }
   p {
     width: 88%;
@@ -294,22 +378,24 @@ dialog div:last-child button:last-child {
     display: none;
   }
   .comparison {
-    width: 94%;
-    padding: 23px 0 18px;
-    border-radius: 16px;
+    width: 92%;
+  }
+  figure {
+    padding: 22px 0 8px;
+    border-radius: 12px;
+    box-shadow: 2px 3px var(--ink);
   }
   figcaption {
     font-size: 12px;
-    padding: 5px 9px;
-    gap: 5px;
+    padding: 4px 9px;
+    gap: 4px;
+    top: -15px;
   }
   .ghost {
-    width: 91%;
+    width: 97%;
   }
-  .arrow {
-    width: 8%;
-    left: 46%;
-    top: 58%;
+  .intro {
+    margin: 85px auto 54px;
   }
   #how,
   #faq {

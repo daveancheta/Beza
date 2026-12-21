@@ -76,11 +76,28 @@ export default function Home() {
       </header>
       <main>
         <section className="intro">
-          <svg className="star" viewBox="0 0 120 120" aria-hidden="true">
-            <path d="M22 107Q40 67 52 13L69 49L111 39L78 69L95 104L58 83L18 109M58 84L8 60L45 53M18 59L48 55" />
+          <svg className="star" viewBox="0 0 140 140" aria-hidden="true">
+            <path
+              fill="#ffda38"
+              d="M62 18Q70 -1 78 18L91 47L124 49Q141 50 128 63L103 85L110 118Q113 135 98 126L70 108L41 126Q26 135 30 117L37 85L11 62Q-1 50 17 49L49 47Z"
+            />
+            <path strokeWidth="7" d="M58 61v9m24-9v9" />
+            <path d="M54 81Q70 101 86 81" />
           </svg>
-          <svg className="loop" viewBox="0 0 140 110" aria-hidden="true">
-            <path d="M7 85C58 111 123 37 81 32C40 27 55 114 127 22M104 27L130 18L125 44" />
+          <svg className="flower" viewBox="0 0 140 140" aria-hidden="true">
+            <path
+              fill="#ff9ecb"
+              d="M49 32C48 -3 92 -3 91 32C120 7 149 50 112 65C151 72 134 119 100 99C117 137 67 150 66 111C49 148 7 120 34 94C-3 107 -8 58 29 61C-4 40 30 4 49 32Z"
+            />
+            <circle cx="69" cy="68" r="32" fill="#ffde49" />
+            <path strokeWidth="6" d="M59 57v8m20-8v8" />
+            <path d="M55 75Q69 92 83 75" />
+          </svg>
+          <svg className="spring" viewBox="0 0 160 94" aria-hidden="true">
+            <path d="M5 34C50 119 124 47 89 30C58 15 54 100 153 55" />
+          </svg>
+          <svg className="rays" viewBox="0 0 100 90" aria-hidden="true">
+            <path d="M13 55L27 10M38 64L75 23M51 80L91 69" />
           </svg>
           <h1>
             Rough sketches.
