@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { clean, raw } from "./strokes.ts";
 
@@ -254,4 +254,51 @@ test("mirror swaps the arm horizontally and leaves open smiles open", () => {
     )[0].closed,
     false,
   );
+});
+
+import { moveTargets, translateStrokes } from "./strokes.ts";
+test("dragging a paw pad moves the paw as one piece without changing its neighbor", () => {
+  const paw = parts.find((p) => p.name === "Paw");
+  const layers = placePart(paw, [100, 100], [200, 200], false, "#123456");
+  const lines = [...layers, ...layers];
+  const before = structuredClone(lines);
+  const ids = moveTargets(lines, 1, true);
+  assert.deepEqual(ids, [0, 1]);
+  const next = translateStrokes(lines, ids, 10, -20);
+  assert.deepEqual(next[0].points[0], [110, 80]);
+  assert.match(next[0].path, /^M122 130/);
+  assert.match(next[1].path, /^M\s*136 145/);
+  assert.equal(next[2], lines[2]);
+  assert.deepEqual(lines, before);
+});
+test("move all clamps as one group, preserving arc radii and colors", () => {
+  const circle = {
+    ...shapeGeometry("Circle", [100, 100], [150, 150]),
+    width: 4,
+    color: "#ffffff",
+  };
+  const line = stroke([
+    [300, 300],
+    [400, 350],
+  ]);
+  const moved = translateStrokes([circle, line], [0, 1], 500, 500);
+  assert.deepEqual(moved[1].points[1], [600, 400]);
+  assert.match(moved[0].path, /^M300,175 A25 25 0 1 0 350,175/);
+  assert.equal(moved[0].color, circle.color);
+});
+test("joined outlines move together only in redesign", () => {
+  const lines = [
+    stroke([
+      [0, 0],
+      [80, 0],
+      [80, 80],
+    ]),
+    stroke([
+      [80, 80],
+      [0, 80],
+      [0, 0],
+    ]),
+  ];
+  assert.deepEqual(moveTargets(lines, 0, true), [0, 1]);
+  assert.deepEqual(moveTargets(lines, 0, false), [0]);
 });

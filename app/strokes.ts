@@ -243,7 +243,7 @@ function loop(p: Point[]) {
 function contours(lines: Stroke[]) {
   const used = new Set<number>();
   const closed = lines.map((line) => !!line.path || loop(line.points));
-  const groups: (Stroke & { index: number })[] = [];
+  const groups: (Stroke & { index: number; members: number[] })[] = [];
   for (const [i, line] of lines.entries()) {
     if (used.has(i)) continue;
     let points = line.points;
@@ -275,8 +275,8 @@ function contours(lines: Stroke[]) {
     }
     if (chain.size > 1 && loop(points)) {
       for (const id of chain) used.add(id);
-      groups.push({ ...line, points, index: i });
-    } else groups.push({ ...line, index: i });
+      groups.push({ ...line, points, index: i, members: [...chain] });
+    } else groups.push({ ...line, index: i, members: [i] });
   }
   return groups;
 }
@@ -358,4 +358,79 @@ export function redesign(
         style.colors[(form.index + variation) % style.colors.length],
       ),
   }));
+}
+
+// An accent belongs to the immediately preceding base, even after recoloring.
+export function moveTargets(
+  lines: Stroke[],
+  index: number,
+  redesigning: boolean,
+) {
+  if (lines[index]?.component) {
+    let first = index;
+    while (first > 0 && lines[first].accent) first--;
+    const ids = [first];
+    while (lines[first + ids.length]?.accent) ids.push(first + ids.length);
+    return ids;
+  }
+  if (redesigning)
+    return (
+      contours(lines).find((group) => group.index === index)?.members ?? [index]
+    );
+  return [index];
+}
+
+// Presets use absolute SVG commands. Arc radii, rotation and flags stay fixed.
+function shiftPath(path: string, dx: number, dy: number) {
+  let command = "",
+    n = 0;
+  return path.replace(
+    /[MLQCHVAZ]|-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi,
+    (token) => {
+      if (/^[A-Z]$/.test(token)) {
+        command = token;
+        n = 0;
+        return token;
+      }
+      const position = n++;
+      if (command === "A" && position % 7 < 5) return token;
+      const horizontal =
+        command === "H" ||
+        (command !== "V" &&
+          (command === "A" ? position % 7 === 5 : position % 2 === 0));
+      return String(+(Number(token) + (horizontal ? dx : dy)).toFixed(4));
+    },
+  );
+}
+
+export function translateStrokes(
+  lines: Stroke[],
+  ids: number[],
+  dx: number,
+  dy: number,
+) {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (const id of ids)
+    for (const [x, y] of lines[id].points) {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  dx = Math.max(-minX, Math.min(600 - maxX, dx));
+  dy = Math.max(-minY, Math.min(400 - maxY, dy));
+  if (!dx && !dy) return lines;
+  const next = lines.slice();
+  for (const i of ids) {
+    const line = lines[i];
+    next[i] = {
+      ...line,
+      points: line.points.map(([x, y]) => [x + dx, y + dy]),
+      path: line.path ? shiftPath(line.path, dx, dy) : undefined,
+    };
+  }
+  return next;
 }

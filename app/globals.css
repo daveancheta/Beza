@@ -1114,3 +1114,29 @@ html:has(.studio[open]) {
     max-height: 48dvh;
   }
 }
+.viewport[data-moving="true"] svg {
+  cursor: default;
+}
+.viewport[data-moving="true"] [data-solid="true"] {
+  pointer-events: all;
+}
+.viewport[data-moving="true"] [data-part],
+.viewport[data-moving="true"][data-all="true"] svg {
+  cursor: grab;
+}
+.viewport[data-moving="true"][data-all="false"] [data-part]:hover {
+  filter: drop-shadow(0 0 2px #ed693a);
+}
+.viewport[data-moving="true"] svg:active {
+  cursor: grabbing;
+}
+.bottomTools {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 520px) {
+  .studio .bottomTools button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}

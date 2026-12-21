@@ -8,6 +8,8 @@
 } from "react";
 import {
   partColor,
+  moveTargets,
+  translateStrokes,
   clean,
   raw,
   redesign,
@@ -45,6 +47,15 @@ export function SketchPad({
   const [panel, setPanel] = useState(true);
   const [dots, setDots] = useState(true);
   const [zoom, setZoom] = useState(100);
+  const [moving, setMoving] = useState(false);
+  const [moveAll, setMoveAll] = useState(false);
+  const [floating, setFloating] = useState<Stroke[] | null>(null);
+  const motion = useRef<{
+    id: number;
+    start: DOMPoint;
+    ids: number[];
+    source: Stroke[];
+  } | null>(null);
   const [pan, setPan] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -123,7 +134,7 @@ export function SketchPad({
   }
   const pixel = mode === "Redesign" && styles[style].name === "Pixel";
   const paths = useMemo(() => {
-    const strokes = lines;
+    const strokes = floating ?? lines;
     if (mode === "Redesign") {
       const forms = redesign(strokes, strength, shapes, style, 0);
       if (!pixel) return <Artwork forms={forms} />;
@@ -154,6 +165,7 @@ export function SketchPad({
         <path
           key={i}
           data-part={i}
+          data-solid={path && !open ? "true" : undefined}
           d={path ?? (original ? raw(points) : clean(points, strength, shapes))}
           fill={component && !open ? color : "none"}
           stroke={accent ? "none" : component && !open ? "#211c30" : color}
@@ -161,7 +173,7 @@ export function SketchPad({
         />
       ),
     );
-  }, [soft, pixel, lines, mode, original, strength, shapes, style]);
+  }, [floating, soft, pixel, lines, mode, original, strength, shapes, style]);
   useLayoutEffect(() => {
     drawing.current
       ?.querySelectorAll("[data-part]")
@@ -176,6 +188,7 @@ export function SketchPad({
     const svg = drawing.current!.cloneNode(true) as SVGSVGElement;
     svg.querySelectorAll("[data-part]").forEach((node) => {
       node.removeAttribute("data-picked");
+      node.removeAttribute("data-solid");
       node.removeAttribute("data-part");
     });
     const file = new Blob([svg.outerHTML], {
@@ -188,6 +201,30 @@ export function SketchPad({
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
   function update(e: PointerEvent<SVGSVGElement>) {
+    const active = motion.current;
+    if (active) {
+      if (active.id !== e.pointerId) return;
+      const pos = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+        e.currentTarget.getScreenCTM()!.inverse(),
+      );
+      const dx = pos.x - active.start.x,
+        dy = pos.y - active.start.y;
+      const next =
+        Math.hypot(dx, dy) < 1
+          ? active.source
+          : translateStrokes(active.source, active.ids, dx, dy);
+      if (e.type === "pointerup") {
+        if (next !== active.source && active.source === lines) commit(next);
+        cancel();
+      } else {
+        if (frame.current !== null) cancelAnimationFrame(frame.current);
+        frame.current = requestAnimationFrame(() => {
+          frame.current = null;
+          if (motion.current === active) setFloating(next);
+        });
+      }
+      return;
+    }
     const current = pen.current;
     if (!current || current.id !== e.pointerId) return;
     const matrix = e.currentTarget.getScreenCTM()!.inverse();
@@ -243,6 +280,8 @@ export function SketchPad({
   function cancel() {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
+    motion.current = null;
+    setFloating(null);
     pen.current = null;
     setPreview(null);
     setLayers([]);
@@ -275,11 +314,12 @@ export function SketchPad({
         setMenu(false);
       }}
       onCancel={(e) => {
-        if (menu || preset || stamp) {
+        if (menu || preset || stamp || moving) {
           e.preventDefault();
           cancel();
           if (menu) setMenu(false);
           else {
+            setMoving(false);
             setPreset(null);
             setStamp(null);
           }
@@ -332,7 +372,10 @@ export function SketchPad({
         <button
           className="export"
           disabled={
-            (!example && !lines.length) || !!preview || layers.length > 0
+            (!example && !lines.length) ||
+            !!floating ||
+            !!preview ||
+            layers.length > 0
           }
           onClick={download}
         >
@@ -383,7 +426,11 @@ export function SketchPad({
             </button>
             <button
               disabled={
-                example || !lines.length || !!preview || layers.length > 0
+                example ||
+                !lines.length ||
+                !!floating ||
+                !!preview ||
+                layers.length > 0
               }
               title="Clear canvas (undo available)"
               onClick={() => {
@@ -472,6 +519,7 @@ export function SketchPad({
                         setPan(false);
                         select(null);
                         setSelecting(false);
+                        setMoving(false);
                         setPreset(null);
                         setStamp(item);
                         setMenu(false);
@@ -528,6 +576,7 @@ export function SketchPad({
                       select(null);
                       setSelecting(false);
                       setStamp(null);
+                      setMoving(false);
                       setPreset(kind);
                       setMenu(false);
                     }}
@@ -566,6 +615,7 @@ export function SketchPad({
                 <button
                   className="freehand"
                   onClick={() => {
+                    setMoving(false);
                     setPreset(null);
                     setStamp(null);
                     setMenu(false);
@@ -579,10 +629,26 @@ export function SketchPad({
               </div>
             )}
             <button
+              aria-pressed={moving}
+              title="Drag a part or the whole drawing"
+              onClick={() => {
+                setPreset(null);
+                setStamp(null);
+                setPan(false);
+                setSelecting(false);
+                select(null);
+                setMoveAll(false);
+                setMoving(!moving);
+              }}
+            >
+              Move
+            </button>
+            <button
               aria-pressed={selecting}
               onClick={() => {
                 setPan(false);
                 select(null);
+                setMoving(false);
                 setPreset(null);
                 setStamp(null);
                 setSelecting(!selecting);
@@ -598,6 +664,7 @@ export function SketchPad({
               onClick={() => {
                 setSelecting(false);
                 select(null);
+                setMoving(false);
                 setPreset(null);
                 setStamp(null);
                 setPan(!pan);
@@ -630,6 +697,8 @@ export function SketchPad({
             className="viewport"
             data-pan={pan}
             data-color={selecting}
+            data-moving={moving}
+            data-all={moveAll}
             onPointerDown={(e) => {
               if (!pan || !e.isPrimary) return;
               const v = e.currentTarget;
@@ -669,6 +738,36 @@ export function SketchPad({
                     setMenu(false);
                     return;
                   }
+                  if (moving) {
+                    if (
+                      !e.isPrimary ||
+                      e.button !== 0 ||
+                      motion.current ||
+                      !lines.length
+                    )
+                      return;
+                    const target = (e.target as Element)
+                      .closest("[data-part]")
+                      ?.getAttribute("data-part");
+                    if (!moveAll && target == null) return;
+                    const start = new DOMPoint(
+                      e.clientX,
+                      e.clientY,
+                    ).matrixTransform(
+                      e.currentTarget.getScreenCTM()!.inverse(),
+                    );
+                    const ids = moveAll
+                      ? lines.map((_, i) => i)
+                      : moveTargets(lines, Number(target), redesigning);
+                    motion.current = {
+                      id: e.pointerId,
+                      start,
+                      ids,
+                      source: lines,
+                    };
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    return;
+                  }
                   if (selecting && e.isPrimary && e.button === 0) {
                     const id = (e.target as Element)
                       .closest("[data-part]")
@@ -694,7 +793,11 @@ export function SketchPad({
                 onPointerMove={update}
                 onPointerUp={update}
                 onLostPointerCapture={(e) => {
-                  if (pen.current?.id === e.pointerId) cancel();
+                  if (
+                    motion.current?.id === e.pointerId ||
+                    pen.current?.id === e.pointerId
+                  )
+                    cancel();
                 }}
               >
                 {paths}
@@ -758,6 +861,23 @@ export function SketchPad({
             </div>
           ) : (
             <div className="bottomTools">
+              {moving && (
+                <>
+                  <button
+                    aria-pressed={!moveAll}
+                    onClick={() => setMoveAll(false)}
+                  >
+                    One part
+                  </button>
+                  <button
+                    aria-pressed={moveAll}
+                    onClick={() => setMoveAll(true)}
+                  >
+                    Move all
+                  </button>
+                  <button onClick={() => setMoving(false)}>Done</button>
+                </>
+              )}
               {stamp && (
                 <button aria-pressed={flip} onClick={() => setFlip(!flip)}>
                   Flip
@@ -766,6 +886,7 @@ export function SketchPad({
               {(preset || stamp) && (
                 <button
                   onClick={() => {
+                    setMoving(false);
                     setPreset(null);
                     setStamp(null);
                   }}
@@ -928,6 +1049,7 @@ export function SketchPad({
                 setZoom(100);
                 select(null);
                 setMenu(false);
+                setMoving(false);
                 setPreset(null);
                 setStamp(null);
                 setSelecting(!saved);
