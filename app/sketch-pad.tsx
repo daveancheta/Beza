@@ -1,11 +1,19 @@
 ﻿import {
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type PointerEvent,
   type RefObject,
 } from "react";
-import { clean, raw, redesign, styles, type Stroke } from "./strokes";
+import {
+  partColor,
+  clean,
+  raw,
+  redesign,
+  styles,
+  type Stroke,
+} from "./strokes";
 
 import { pixelArt, robot } from "./pixel";
 import { Artwork } from "./artwork";
@@ -19,21 +27,55 @@ function livePath(points: Stroke["points"]) {
   }
   return d + "L" + points.at(-1);
 }
+type History = { past: Stroke[][]; lines: Stroke[]; future: Stroke[][] };
 export function SketchPad({
   dialog,
 }: {
   dialog: RefObject<HTMLDialogElement | null>;
 }) {
+  const [panel, setPanel] = useState(true);
+  const [dots, setDots] = useState(true);
+  const [zoom, setZoom] = useState(100);
+  const [pan, setPan] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const lastZoom = useRef(zoom);
+  useLayoutEffect(() => {
+    const v = viewport.current;
+    const ratio = zoom / lastZoom.current;
+    lastZoom.current = zoom;
+    if (!v || !dialog.current?.open) return;
+    const x =
+      v.scrollWidth > v.clientWidth
+        ? (v.scrollLeft + v.clientWidth / 2) * ratio - v.clientWidth / 2
+        : 0;
+    const y =
+      v.scrollHeight > v.clientHeight
+        ? (v.scrollTop + v.clientHeight / 2) * ratio - v.clientHeight / 2
+        : 0;
+    v.scrollTo(x, y);
+  }, [zoom, dialog]);
   const [soft, setSoft] = useState(true);
   const frame = useRef<number | null>(null);
   const drawing = useRef<SVGSVGElement>(null);
   const pen = useRef<{ id: number; stroke: Stroke } | null>(null);
   const [preview, setPreview] = useState<Stroke | null>(null);
-  const [lines, setLines] = useState<Stroke[]>([]);
-  const [redo, setRedo] = useState<Stroke[]>([]);
+  const [drawingHistory, setDrawingHistory] = useState<History>({
+    past: [],
+    lines: [],
+    future: [],
+  });
+  const [robotHistory, setRobotHistory] = useState<History>(() => ({
+    past: [],
+    lines: robot(),
+    future: [],
+  }));
+  const [selecting, setSelecting] = useState(false);
+  const [selected, select] = useState<number | null>(null);
+  const [paint, setPaint] = useState("#7484ff");
   const [mode, setMode] = useState("Redesign");
   const [style, setStyle] = useState(0);
-  const [variation, setVariation] = useState(0);
+
   const original = mode === "Original";
   const [strength, setStrength] = useState(55);
   const [shapes, setShapes] = useState(true);
@@ -42,58 +84,89 @@ export function SketchPad({
   const [saved, setSaved] = useState<{
     mode: string;
     style: number;
-    variation: number;
   } | null>(null);
   const example = !!saved;
+  const { past, lines, future } = example ? robotHistory : drawingHistory;
+  const setHistory = example ? setRobotHistory : setDrawingHistory;
+  const part = selected === null ? undefined : lines[selected];
+  const redesigning = mode === "Redesign";
+  const tone = part?.tone;
+  const chosen = redesigning
+    ? (part?.paint ?? partColor(style, tone, paint))
+    : (part?.color ?? color);
+  function commit(next: Stroke[]) {
+    setHistory({ past: [...past, lines], lines: next, future: [] });
+  }
+  function recolor(value: string) {
+    if (!part) {
+      if (redesigning) setPaint(value);
+      else setColor(value);
+      return;
+    }
+    if (chosen === value) return;
+    commit(
+      lines.map((line, i) =>
+        i === selected
+          ? { ...line, ...(redesigning ? { paint: value } : { color: value }) }
+          : line,
+      ),
+    );
+  }
   const pixel = mode === "Redesign" && styles[style].name === "Pixel";
   const paths = useMemo(() => {
-    const strokes = example ? robot() : lines;
+    const strokes = lines;
     if (mode === "Redesign") {
-      const forms = redesign(strokes, strength, shapes, style, variation);
+      const forms = redesign(strokes, strength, shapes, style, 0);
       if (!pixel) return <Artwork forms={forms} />;
-      const colors = styles[style].colors;
-      const palette = colors.map(
-        (_, i) => colors[(i + variation) % colors.length],
-      );
+
       return (
         <g
           transform="scale(5)"
           shapeRendering={soft ? "geometricPrecision" : "crispEdges"}
         >
-          {pixelArt(forms, palette, soft).map(([fill, d]) => (
-            <path
-              key={fill}
-              fill={fill}
-              stroke={soft ? fill : undefined}
-              strokeWidth={soft ? 0.16 : 0}
-              d={d}
-            />
-          ))}
+          {pixelArt(forms, soft).map(([key, d]) => {
+            const [id, fill] = key.split("|");
+            return (
+              <path
+                key={key}
+                data-part={id}
+                fill={fill}
+                stroke={soft ? fill : undefined}
+                strokeWidth={soft ? 0.16 : 0}
+                d={d}
+              />
+            );
+          })}
         </g>
       );
     }
     return strokes.map(({ points, color, width }, i) => (
       <path
         key={i}
+        data-part={i}
         d={original ? raw(points) : clean(points, strength, shapes)}
         stroke={color}
         strokeWidth={width}
       />
     ));
-  }, [
-    soft,
-    pixel,
-    example,
-    lines,
-    mode,
-    original,
-    strength,
-    shapes,
-    style,
-    variation,
-  ]);
+  }, [soft, pixel, lines, mode, original, strength, shapes, style]);
+  useLayoutEffect(() => {
+    drawing.current
+      ?.querySelectorAll("[data-part]")
+      .forEach((node) =>
+        node.toggleAttribute(
+          "data-picked",
+          node.getAttribute("data-part") === String(selected),
+        ),
+      );
+  }, [selected, paths]);
   function download() {
-    const file = new Blob([drawing.current!.outerHTML], {
+    const svg = drawing.current!.cloneNode(true) as SVGSVGElement;
+    svg.querySelectorAll("[data-part]").forEach((node) => {
+      node.removeAttribute("data-picked");
+      node.removeAttribute("data-part");
+    });
+    const file = new Blob([svg.outerHTML], {
       type: "image/svg+xml",
     });
     const link = document.createElement("a");
@@ -119,8 +192,7 @@ export function SketchPad({
         points.push([x, y]);
     }
     if (e.type === "pointerup") {
-      setLines((prev) => [...prev, current.stroke]);
-      setRedo([]);
+      commit([...lines, current.stroke]);
       cancel();
     } else if (frame.current === null) {
       frame.current = requestAnimationFrame(() => {
@@ -137,227 +209,458 @@ export function SketchPad({
     setPreview(null);
   }
   function undo() {
-    if (!lines.length) return;
-    setRedo([...redo, lines.at(-1)!]);
-    setLines(lines.slice(0, -1));
+    if (!past.length) return;
+    select(null);
+    setHistory({
+      past: past.slice(0, -1),
+      lines: past.at(-1)!,
+      future: [...future, lines],
+    });
   }
   function restore() {
-    if (!redo.length) return;
-    setLines([...lines, redo.at(-1)!]);
-    setRedo(redo.slice(0, -1));
+    if (!future.length) return;
+    select(null);
+    setHistory({
+      past: [...past, lines],
+      lines: future.at(-1)!,
+      future: future.slice(0, -1),
+    });
   }
   return (
     <dialog
       ref={dialog}
+      className="studio"
       aria-label="Sketch pad"
       onClose={cancel}
+      onToggle={(e) => {
+        if (e.currentTarget.open)
+          setPanel(!window.matchMedia("(max-width: 800px)").matches);
+      }}
       onKeyDown={(e) => {
-        if (
-          !example &&
-          (e.ctrlKey || e.metaKey) &&
-          e.key.toLowerCase() === "z"
-        ) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
           e.preventDefault();
           if (e.shiftKey) restore();
           else undo();
         }
       }}
     >
-      <div>
-        <strong>Sketch pad</strong>
+      <div className="studioHead">
+        <button
+          className="homeLink"
+          aria-label="Back to Beza"
+          onClick={() => dialog.current?.close()}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M14 5l-7 7 7 7" />
+          </svg>
+          <span className="brand">Beza</span>
+        </button>
         <div className="modes" role="group" aria-label="Drawing version">
           {["Original", "Clean", "Redesign"].map((label) => (
             <button
               key={label}
               aria-pressed={mode === label}
-              onClick={() => setMode(label)}
+              onClick={() => {
+                select(null);
+                setMode(label);
+              }}
             >
               {label}
             </button>
           ))}
         </div>
         <button
-          className="close"
-          aria-label="Close"
-          onClick={() => dialog.current?.close()}
-        >
-          &times;
-        </button>
-      </div>
-      <div className="settings">
-        {mode === "Redesign" ? (
-          <label>
-            Style
-            <select value={style} onChange={(e) => setStyle(+e.target.value)}>
-              {styles.map((s, i) => (
-                <option key={s.name} value={i}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label>
-            Ink
-            <input
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-            />
-          </label>
-        )}
-        <label>
-          Size
-          <select
-            disabled={example}
-            value={width}
-            onChange={(e) => setWidth(+e.target.value)}
-          >
-            {[2, 4, 6, 9, 14].map((n) => (
-              <option key={n} value={n}>
-                {n} px
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Smoothing
-          <input
-            disabled={example}
-            type="range"
-            min="0"
-            max="100"
-            value={strength}
-            onChange={(e) => {
-              if (original) setMode("Clean");
-              setStrength(+e.target.value);
-            }}
-          />
-        </label>
-        <label>
-          <input
-            disabled={example}
-            type="checkbox"
-            checked={shapes}
-            onChange={(e) => {
-              if (original) setMode("Clean");
-              setShapes(e.target.checked);
-            }}
-          />
-          Snap shapes
-        </label>
-      </div>
-      {mode === "Redesign" && (
-        <div className="palette">
-          {pixel ? (
-            <label>
-              <input
-                type="checkbox"
-                checked={soft}
-                onChange={(e) => setSoft(e.target.checked)}
-              />
-              Soft edges
-            </label>
-          ) : (
-            <span>Auto color</span>
-          )}
-          {styles[style].colors.map((_, i) => (
-            <i
-              key={i}
-              style={{
-                background:
-                  styles[style].colors[
-                    (i + variation) % styles[style].colors.length
-                  ],
-              }}
-            />
-          ))}
-          <button
-            onClick={() =>
-              setVariation((v) => (v + 1) % styles[style].colors.length)
-            }
-          >
-            New colors
-          </button>
-        </div>
-      )}
-      <svg
-        ref={drawing}
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 600 400"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        onPointerDown={(e) => {
-          if (example || !e.isPrimary || e.button !== 0 || pen.current) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          pen.current = {
-            id: e.pointerId,
-            stroke: { points: [], color, width },
-          };
-          update(e);
-        }}
-        onPointerMove={update}
-        onPointerUp={update}
-        onLostPointerCapture={(e) => {
-          if (pen.current?.id === e.pointerId) cancel();
-        }}
-      >
-        {paths}
-        {preview && (
-          <path
-            d={original ? raw(preview.points) : livePath(preview.points)}
-            stroke={preview.color}
-            strokeWidth={preview.width}
-          />
-        )}
-      </svg>
-      <div className="sampleRow">
-        <button
-          aria-pressed={example}
-          onClick={() => {
-            if (saved) {
-              setMode(saved.mode);
-              setStyle(saved.style);
-              setVariation(saved.variation);
-              setSaved(null);
-            } else {
-              setSaved({ mode, style, variation });
-              setMode("Redesign");
-              setStyle(0);
-              setVariation(0);
-            }
-          }}
-        >
-          {example ? "Back to drawing" : "Try robot example"}
-        </button>
-        <small>
-          {mode === "Redesign"
-            ? example
-              ? "Robot preview. Switch styles or download this example."
-              : pixel
-                ? "Draw closed shapes for pixel fills, highlights, and shadows."
-                : "Close a shape to fill it. Open strokes become colorful outlines."
-            : original
-              ? "Showing your original strokes. Download saves this version."
-              : shapes
-                ? "Lift your pen to smooth strokes and snap lines, ovals, and rectangles."
-                : "Lift your pen to smooth strokes without snapping shapes."}
-        </small>
-      </div>
-      <div className="actions">
-        <button disabled={example || !lines.length} onClick={undo}>
-          Undo
-        </button>
-        <button disabled={example || !redo.length} onClick={restore}>
-          Redo
-        </button>
-        <button
+          className="export"
           disabled={(!example && !lines.length) || !!preview}
           onClick={download}
         >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+          </svg>
           Download SVG
         </button>
+      </div>
+      <div className="desk" data-panel={panel}>
+        <section className="workarea" aria-label="Canvas">
+          <div className="tools">
+            <button
+              disabled={!past.length}
+              aria-label="Undo"
+              title="Undo"
+              onClick={undo}
+            >
+              ↶
+            </button>
+            <button
+              disabled={!future.length}
+              aria-label="Redo"
+              title="Redo"
+              onClick={restore}
+            >
+              ↷
+            </button>
+            <button
+              aria-pressed={selecting}
+              onClick={() => {
+                setPan(false);
+                select(null);
+                setSelecting(!selecting);
+              }}
+            >
+              Color
+            </button>
+            <button aria-pressed={dots} onClick={() => setDots(!dots)}>
+              Grid
+            </button>
+            <button
+              aria-pressed={pan}
+              onClick={() => {
+                setSelecting(false);
+                select(null);
+                setPan(!pan);
+              }}
+            >
+              Pan
+            </button>
+            <button
+              aria-expanded={panel}
+              aria-controls="properties"
+              onClick={() => setPanel(!panel)}
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+                strokeWidth="2"
+              >
+                <path d="M3 7h5m4 0h9M3 17h10m4 0h4" />
+                <circle cx="10" cy="7" r="2.5" />
+                <circle cx="15" cy="17" r="2.5" />
+              </svg>
+              Settings
+            </button>
+          </div>
+          <div
+            ref={viewport}
+            className="viewport"
+            data-pan={pan}
+            data-color={selecting}
+            onPointerDown={(e) => {
+              if (!pan || !e.isPrimary) return;
+              const v = e.currentTarget;
+              v.setPointerCapture(e.pointerId);
+              drag.current = {
+                id: e.pointerId,
+                x: e.clientX + v.scrollLeft,
+                y: e.clientY + v.scrollTop,
+              };
+            }}
+            onPointerMove={(e) => {
+              const start = drag.current;
+              if (!start || start.id !== e.pointerId) return;
+              e.currentTarget.scrollTo(
+                start.x - e.clientX,
+                start.y - e.clientY,
+              );
+            }}
+            onLostPointerCapture={() => {
+              drag.current = null;
+            }}
+          >
+            <div
+              className="sheet"
+              data-grid={dots}
+              style={{ width: "min(" + zoom + "cqw," + zoom * 1.5 + "cqh)" }}
+            >
+              <svg
+                ref={drawing}
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 600 400"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                onPointerDown={(e) => {
+                  if (selecting && e.isPrimary && e.button === 0) {
+                    const id = (e.target as Element)
+                      .closest("[data-part]")
+                      ?.getAttribute("data-part");
+                    select(id == null ? null : Number(id));
+                    return;
+                  }
+                  if (
+                    pan ||
+                    example ||
+                    !e.isPrimary ||
+                    e.button !== 0 ||
+                    pen.current
+                  )
+                    return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  pen.current = {
+                    id: e.pointerId,
+                    stroke: { points: [], color, width, paint },
+                  };
+                  update(e);
+                }}
+                onPointerMove={update}
+                onPointerUp={update}
+                onLostPointerCapture={(e) => {
+                  if (pen.current?.id === e.pointerId) cancel();
+                }}
+              >
+                {paths}
+                {preview && (
+                  <path
+                    d={
+                      original ? raw(preview.points) : livePath(preview.points)
+                    }
+                    stroke={preview.color}
+                    strokeWidth={preview.width}
+                  />
+                )}
+              </svg>
+            </div>
+          </div>
+          {selecting ? (
+            <div className="paintTools">
+              <span role="status">
+                {part ? "Part " + (selected! + 1) : "Select a part"}
+              </span>
+              {part && (
+                <>
+                  {[...styles[style].colors, "#211c18", "#ffffff"].map((c) => (
+                    <button
+                      key={c}
+                      style={{ backgroundColor: c }}
+                      aria-label={"Apply " + c}
+                      aria-pressed={chosen === c}
+                      onClick={() => recolor(c)}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    aria-label="Custom part color"
+                    value={chosen}
+                    onChange={(e) => recolor(e.target.value)}
+                  />
+                </>
+              )}
+              <button
+                onClick={() => {
+                  setSelecting(false);
+                  select(null);
+                }}
+              >
+                Done
+              </button>
+            </div>
+          ) : (
+            <div className="bottomTools">
+              <button
+                aria-label="Zoom out"
+                disabled={zoom <= 50}
+                onClick={() => setZoom(zoom - 25)}
+              >
+                −
+              </button>
+              <button
+                title="Fit canvas"
+                aria-label={"Fit canvas, currently " + zoom + "%"}
+                onClick={() => {
+                  setZoom(100);
+                  setPan(false);
+                }}
+              >
+                {zoom}%
+              </button>
+              <button
+                aria-label="Zoom in"
+                disabled={zoom >= 300}
+                onClick={() => setZoom(zoom + 25)}
+              >
+                +
+              </button>
+            </div>
+          )}
+        </section>
+        <aside id="properties" hidden={!panel}>
+          <div className="panelTitle">
+            <strong>Settings</strong>
+            <button aria-label="Hide settings" onClick={() => setPanel(false)}>
+              ×
+            </button>
+          </div>
+          {mode === "Redesign" && (
+            <section>
+              <strong>Style</strong>
+              <div className="choices">
+                {styles.map((s, i) => (
+                  <button
+                    key={s.name}
+                    aria-pressed={style === i}
+                    onClick={() => setStyle(i)}
+                  >
+                    <svg
+                      viewBox="0 0 60 40"
+                      width="60"
+                      height="40"
+                      fill={s.colors[0]}
+                      stroke={s.ink}
+                      strokeWidth={s.weight * 2}
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={
+                          i === 0
+                            ? "M12 14h6V8h24v6h6v18H12Z"
+                            : "M11 23C11 1 49 1 49 23Q48 39 30 32Q12 39 11 23Z"
+                        }
+                      />
+                      <path
+                        d="M23 18v5m14-5v5m-10 2q3 4 6 0"
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    </svg>
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              <label>
+                New shape
+                <input
+                  type="color"
+                  value={paint}
+                  onChange={(e) => setPaint(e.target.value)}
+                />
+              </label>{" "}
+              {pixel && (
+                <label>
+                  Soft edges
+                  <input
+                    type="checkbox"
+                    checked={soft}
+                    onChange={(e) => setSoft(e.target.checked)}
+                  />
+                </label>
+              )}
+            </section>
+          )}
+          {!example && (
+            <section>
+              <strong>Brush</strong>
+              {mode !== "Redesign" && (
+                <label>
+                  Ink
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                  />
+                </label>
+              )}
+              <label>
+                Size
+                <select
+                  value={width}
+                  onChange={(e) => setWidth(+e.target.value)}
+                >
+                  {[2, 4, 6, 9, 14].map((n) => (
+                    <option key={n} value={n}>
+                      {n} px
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="strength">
+                Smoothing <output>{strength}%</output>
+              </label>
+              <input
+                id="strength"
+                type="range"
+                min="0"
+                max="100"
+                value={strength}
+                onChange={(e) => {
+                  if (original) setMode("Clean");
+                  setStrength(+e.target.value);
+                }}
+              />
+              <label>
+                Snap shapes
+                <input
+                  type="checkbox"
+                  checked={shapes}
+                  onChange={(e) => {
+                    if (original) setMode("Clean");
+                    setShapes(e.target.checked);
+                  }}
+                />
+              </label>
+            </section>
+          )}
+          <div className="sampleRow">
+            <button
+              aria-pressed={example}
+              onClick={() => {
+                if (window.matchMedia("(max-width:800px)").matches)
+                  setPanel(false);
+                setPan(false);
+                setZoom(100);
+                select(null);
+                setSelecting(!saved);
+                if (saved) {
+                  setMode(saved.mode);
+                  setStyle(saved.style);
+
+                  setSaved(null);
+                } else {
+                  setSaved({ mode, style });
+                  setMode("Redesign");
+                  setStyle(0);
+                }
+              }}
+            >
+              {example ? "Back to drawing" : "Try robot example"}
+            </button>
+            <small>
+              {example ? (
+                "Robot preview. Switch styles or download the example."
+              ) : (
+                <>
+                  {mode === "Redesign"
+                    ? pixel
+                      ? "Draw closed shapes for pixel fills, highlights, and shadows."
+                      : "Close a shape to fill it. Open strokes become colorful outlines."
+                    : original
+                      ? "Showing your original strokes. Download saves this version."
+                      : shapes
+                        ? "Lift your pen to smooth strokes and snap lines, ovals, and rectangles."
+                        : "Lift your pen to smooth strokes without snapping shapes."}
+                </>
+              )}
+            </small>
+          </div>
+        </aside>
       </div>
     </dialog>
   );

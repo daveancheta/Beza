@@ -39,7 +39,7 @@ export function runs(pixels: string[], width: number) {
   return [...paths];
 }
 
-export function pixelArt(forms: Forms, palette: string[], soft = true) {
+export function pixelArt(forms: Forms, soft = true) {
   if (!forms.length) return [];
   const buffer = document.createElement("canvas");
   buffer.width = cols;
@@ -51,14 +51,9 @@ export function pixelArt(forms: Forms, palette: string[], soft = true) {
   ctx.lineCap = "round";
   for (const form of forms) {
     const { ink, d, closed, tone, width, span } = form;
-    const color =
-      tone === undefined
-        ? form.color
-        : tone === -1
-          ? ink
-          : tone === -2
-            ? "#dffff9"
-            : palette[tone];
+    const color = form.color;
+    // Keep ownership even where adjacent parts share a paint.
+    const owner = form.index + "|";
     const light = tint(color, 0.64),
       dark = tint(color, -0.32);
     const path = new Path2D(d);
@@ -81,18 +76,18 @@ export function pixelArt(forms: Forms, palette: string[], soft = true) {
             inside(i - cols * k) ||
             inside(i + cols * k)
           ) {
-            pixels[i] = ink;
+            pixels[i] = owner + ink;
             break;
           }
         }
         continue;
       }
       if (detail) {
-        pixels[i] = tone === undefined ? ink : color;
+        pixels[i] = owner + (form.paint ?? (tone === undefined ? ink : color));
         continue;
       }
       if (!closed || color === ink) {
-        pixels[i] = color;
+        pixels[i] = owner + color;
         continue;
       }
       if (
@@ -101,13 +96,13 @@ export function pixelArt(forms: Forms, palette: string[], soft = true) {
         x === cols - 1 ||
         !inside(i + 1)
       )
-        pixels[i] = dark;
+        pixels[i] = owner + dark;
       else if (
         (!inside(i - cols) && inside(i + cols * 3)) ||
         (!inside(i - 1) && x > 0)
       )
-        pixels[i] = light;
-      else pixels[i] = color;
+        pixels[i] = owner + light;
+      else pixels[i] = owner + color;
     }
   }
   return soft ? softPaths(pixels, cols) : runs(pixels, cols);

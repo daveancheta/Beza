@@ -168,6 +168,7 @@ export function clean(points: Point[], strength: number, shapes: boolean) {
 }
 
 export type Stroke = {
+  paint?: string;
   tone?: number;
   points: Point[];
   color: string;
@@ -238,7 +239,7 @@ function loop(p: Point[]) {
 function contours(lines: Stroke[]) {
   const used = new Set<number>();
   const closed = lines.map((line) => loop(line.points));
-  const groups: Stroke[] = [];
+  const groups: (Stroke & { index: number })[] = [];
   for (const [i, line] of lines.entries()) {
     if (used.has(i)) continue;
     let points = line.points;
@@ -270,12 +271,26 @@ function contours(lines: Stroke[]) {
     }
     if (chain.size > 1 && loop(points)) {
       for (const id of chain) used.add(id);
-      groups.push({ ...line, points });
-    } else groups.push(line);
+      groups.push({ ...line, points, index: i });
+    } else groups.push({ ...line, index: i });
   }
   return groups;
 }
 
+export function partColor(
+  styleIndex: number,
+  tone: number | undefined,
+  fallback: string,
+) {
+  const style = styles[styleIndex];
+  return tone === undefined
+    ? fallback
+    : tone === -1
+      ? style.ink
+      : tone === -2
+        ? "#dffff9"
+        : style.colors[tone];
+}
 export function redesign(
   lines: Stroke[],
   strength: number,
@@ -284,7 +299,7 @@ export function redesign(
   variation: number,
 ) {
   const style = styles[styleIndex];
-  const forms = contours(lines).map(({ points, width, tone }, index) => {
+  const forms = contours(lines).map(({ points, width, tone, index, paint }) => {
     const { w, h } = bounds(points);
     const closed = loop(points);
     const path =
@@ -294,6 +309,7 @@ export function redesign(
       d,
       closed,
       tone,
+      paint,
       area: w * h,
       span: Math.max(w, h),
       width: Math.max(2, width * style.weight),
@@ -306,10 +322,16 @@ export function redesign(
       (a, b) =>
         Number(b.closed) - Number(a.closed) || (a.closed ? b.area - a.area : 0),
     );
-  return forms.map((form, i) => ({
+  return forms.map((form) => ({
     ...form,
     ink: style.ink,
     offset: style.offset,
-    color: style.colors[(i + variation) % style.colors.length],
+    color:
+      form.paint ??
+      partColor(
+        styleIndex,
+        form.tone,
+        style.colors[(form.index + variation) % style.colors.length],
+      ),
   }));
 }

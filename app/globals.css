@@ -24,8 +24,7 @@ header,
 nav,
 .brand,
 button,
-figcaption,
-dialog div {
+figcaption {
   display: flex;
   align-items: center;
 }
@@ -118,8 +117,7 @@ p {
   font-size: 17px;
   box-shadow: 4px 5px 0 var(--ink);
 }
-.intro button:hover,
-dialog .actions button:last-child:hover {
+.intro button:hover {
   background: #ff7447;
 }
 em {
@@ -228,52 +226,6 @@ figure:last-child figcaption {
   left: 45%;
   top: 36%;
   stroke-width: 5;
-}
-dialog > svg {
-  background: var(--dots), white;
-  border: 1px solid #e6e0d7;
-}
-dialog {
-  width: min(95%, 780px);
-  color: var(--ink);
-  background: #fffdf8;
-  box-shadow: 0 24px 90px #241c1540;
-  border: none;
-  padding: 20px;
-  border-radius: 20px;
-}
-dialog::backdrop {
-  background: #211c1866;
-  backdrop-filter: blur(6px);
-}
-dialog div {
-  justify-content: space-between;
-}
-dialog > svg {
-  display: block;
-  touch-action: none;
-  cursor: crosshair;
-  margin: 16px 0;
-  width: 100%;
-  max-width: 78vh;
-  margin-inline: auto;
-  border-radius: 12px;
-}
-dialog button {
-  background: #f1eee8;
-  color: black;
-}
-dialog .close {
-  font-size: 24px;
-  padding: 0;
-  width: 36px;
-  height: 36px;
-}
-dialog .actions button:last-child {
-  background: var(--orange);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  font-weight: 720;
 }
 @media (max-width: 760px) {
   header {
@@ -637,8 +589,7 @@ footer a:hover {
       stroke-dashoffset: 0;
     }
   }
-  .seen .tool,
-  dialog[open] {
+  .seen .tool {
     animation: arrive 0.65s var(--ease) both;
   }
   @keyframes arrive {
@@ -667,256 +618,422 @@ footer a:hover {
   }
 }
 
-dialog .settings,
-dialog .actions {
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
+html:has(.studio[open]) {
+  overflow: hidden;
 }
-dialog label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-weight: 600;
+.studio {
+  --line: #e5e2dc;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #f5f4f0;
+  color: var(--ink);
+  overflow: hidden;
+}
+.studio[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.studio button {
+  background: transparent;
+  color: inherit;
   font-size: 14px;
+  padding: 9px 13px;
+  gap: 6px;
+  border-radius: 10px;
 }
-dialog input {
+.studio button:enabled:hover {
+  background: #f0ede7;
+}
+.studio button[aria-pressed="true"] {
+  background: #ffe6d9;
+  color: #9d3110;
+}
+.studio button:focus-visible {
+  outline: 2px solid var(--orange);
+}
+.studioHead,
+.tools,
+.bottomTools,
+.modes,
+.panelTitle,
+.studio label,
+.swatches {
+  display: flex;
+  align-items: center;
+}
+.studioHead {
+  background: white;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.studio .homeLink {
+  padding: 0 8px 0 0;
+}
+.studio .brand {
+  font-size: 26px;
+}
+.studio .brand:before {
+  width: 34px;
+}
+.studio .export {
+  background: var(--ink);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 30px;
+}
+.studio .export:enabled:hover {
+  background: #443932;
+}
+.modes {
+  padding: 4px;
+  border-radius: 14px;
+  background: #f4f3ef;
+}
+.studio .modes button[aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 5px #211c1820;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 100%;
+  position: relative;
+}
+.desk[data-panel="true"] {
+  grid-template-columns: minmax(0, 1fr) 286px;
+}
+.workarea {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 16px 24px;
+  gap: 14px;
+  min-width: 0;
+}
+.tools,
+.bottomTools {
+  justify-self: center;
+  background: white;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 3px 12px #211c1809;
+}
+.tools button:nth-child(-n + 2),
+.bottomTools button:not(:nth-child(2)),
+.panelTitle button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 7px 12px;
+}
+.viewport {
+  container-type: size;
+  overflow: auto;
+  display: flex;
+  overscroll-behavior: contain;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 8px;
+}
+.sheet {
+  flex: none;
+  margin: auto;
+  background: white;
+  aspect-ratio: 3/2;
+  box-shadow: 0 5px 22px #211c180c;
+  border-radius: 6px;
+}
+.sheet[data-grid="true"] {
+  background: var(--dots), white;
+}
+.sheet svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+.viewport[data-pan="true"] svg {
+  cursor: grab;
+}
+.viewport[data-pan="true"]:active svg {
+  cursor: grabbing;
+}
+.studio aside {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: white;
+  border-left: 1px solid var(--line);
+  padding: 20px;
+  scrollbar-width: thin;
+}
+.panelTitle,
+.studio label {
+  justify-content: space-between;
+}
+.panelTitle {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+.studio aside section,
+.sampleRow {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 15px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0;
+}
+.choices button {
+  flex-direction: column;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  padding: 7px;
+}
+.choices button[aria-pressed="true"] {
+  border-color: var(--orange);
+  background: #fff4ee;
+}
+.studio label {
+  font-size: 14px;
+  margin-top: 15px;
+  font-weight: 530;
+}
+.studio .shuffle {
+  font-size: 13px;
+  padding: 6px;
+  color: #b63a12;
+}
+.swatches {
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.swatches i {
+  flex: 1;
+  height: 100%;
+}
+.studio select,
+.studio input[type="color"] {
+  font: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.studio input {
   accent-color: var(--orange);
   cursor: pointer;
   margin: 0;
 }
-dialog input[type="range"] {
-  width: 95px;
+.studio input[type="range"] {
+  width: 100%;
+  margin-top: 10px;
 }
-dialog input[type="color"] {
-  border: none;
-  padding: 0;
-  background: none;
-  width: 30px;
-}
-dialog select {
-  font: inherit;
-  border-radius: 8px;
-  padding: 4px;
-}
-dialog .modes {
-  background: #f1eee8;
-  border-radius: 24px;
-  padding: 3px;
-}
-dialog .modes button {
-  padding: 7px 14px;
-}
-dialog button[aria-pressed="true"],
-dialog button:enabled:hover {
-  background: var(--ink);
-  color: white;
-}
-dialog .actions button:last-child {
-  margin-left: auto;
-}
-dialog small {
-  color: #534d48;
-}
-@media (max-width: 540px) {
-  dialog {
-    padding: 12px;
-  }
-  dialog button,
-  dialog .modes button {
-    font-size: 13px;
-    padding: 9px;
-  }
-  dialog .settings {
-    display: grid;
-    grid-template-columns: auto auto;
-  }
-  dialog label {
-    font-size: 12px;
-  }
-  dialog input[type="range"] {
-    width: 64px;
-  }
-  dialog .actions {
-    gap: 4px;
-  }
-}
-dialog .palette {
-  margin-top: 14px;
-  justify-content: flex-start;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.palette i {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1px solid var(--ink);
-}
-.palette button {
-  margin-left: auto;
-  background: #ffdc50;
-  padding: 7px 12px;
-  font-size: 14px;
-}
-@media (max-width: 540px) {
-  dialog strong {
-    display: none;
-  }
-  dialog .palette {
-    gap: 4px;
-    font-size: 12px;
-  }
-  .palette button {
-    font-size: 12px;
-    padding: 8px;
-  }
-  .palette i {
-    width: 14px;
-    height: 14px;
-  }
-  dialog .settings {
-    grid-template-columns: 1fr auto;
-  }
-}
-dialog .sampleRow {
-  gap: 12px;
-  justify-content: flex-start;
-}
-.sampleRow button {
-  flex: none;
-  font-size: 13px;
-  padding: 8px 12px;
-}
-dialog:has(.sampleRow button[aria-pressed="true"]) > svg {
-  cursor: default;
-}
-dialog > svg {
-  max-width: clamp(300px, calc(150dvh - 475px), 100%);
-  height: auto;
-}
-@media (max-width: 540px) {
-  dialog .sampleRow {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-}
-
-dialog .settings {
-  padding-top: 14px;
-  border-top: 1px solid #e9e5de;
-}
-dialog strong {
-  font-size: 19px;
-  letter-spacing: -0.04em;
-}
-dialog select {
-  border: 1px solid #ded8cd;
-  color: var(--ink);
-  background: white;
-  padding: 5px 7px;
-  cursor: pointer;
-}
-dialog label {
-  font-size: 13px;
-  font-weight: 550;
-}
-dialog input[type="checkbox"] {
+.studio input[type="checkbox"] {
   appearance: none;
-  border-radius: 16px;
-  width: 30px;
-  height: 18px;
-  background: #d4cfc6;
+  border-radius: 20px;
+  width: 34px;
+  height: 20px;
+  background: #ddd9d3;
   padding: 3px;
 }
-dialog input[type="checkbox"]:before {
+.studio input[type="checkbox"]:before {
   content: "";
   display: block;
-  background: white;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  width: 12px;
-  height: 12px;
-  box-shadow: 0 1px 3px #0002;
+  background: white;
 }
-dialog input[type="checkbox"]:checked {
+.studio input:checked {
   background: #208561;
 }
-dialog input[type="checkbox"]:checked:before {
-  transform: translateX(12px);
+.studio input:checked:before {
+  transform: translateX(14px);
 }
-dialog input:disabled,
-dialog select:disabled {
-  opacity: 0.55;
-  cursor: default;
+.sampleRow button {
+  background: #f5f3ee;
+  width: 100%;
 }
-dialog .palette {
-  flex-wrap: wrap;
+.sampleRow small {
+  display: block;
+  color: #66605a;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
 }
-dialog .palette i {
-  border: 0;
-  box-shadow: inset 0 0 0 1px #0001;
+@media (max-width: 800px) {
+  .desk[data-panel="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio aside {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(300px, 94%);
+    z-index: 1;
+    box-shadow: -8px 0 32px #211c1812;
+  }
+  .studioHead {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .workarea {
+    padding: 12px 8px;
+  }
+  .studio .export {
+    font-size: 13px;
+    padding: 10px 14px;
+  }
+  .tools button {
+    padding-inline: 9px;
+  }
 }
-dialog .palette label {
-  margin-right: 8px;
+@media (max-width: 660px) {
+  .modes {
+    order: 3;
+    margin: auto;
+    width: 100%;
+  }
+  .modes button {
+    flex: 1;
+    padding-inline: 4px;
+  }
 }
-dialog .actions button:last-child {
-  background: var(--ink);
-  color: white;
-  border: none;
-}
-dialog .actions button:last-child:enabled:hover {
-  background: #443932;
-}
-dialog .modes button[aria-pressed="true"] {
-  background: white;
-  color: var(--ink);
-  box-shadow: 0 1px 5px #33241220;
-}
-dialog .modes button:not([aria-pressed="true"]):hover {
-  background: #e6e1d9;
-  color: var(--ink);
+@media (max-height: 530px) {
+  .studioHead,
+  .workarea {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .workarea {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr auto;
+  }
+  .viewport {
+    grid-area: 1/1/2/3;
+  }
+  .tools,
+  .bottomTools {
+    padding: 1px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  dialog button,
-  dialog input,
-  dialog input:before,
-  dialog .palette i {
+  .studio button,
+  .studio input,
+  .studio input:before,
+  .swatches i {
     transition:
-      background-color 0.22s,
-      color 0.22s,
-      box-shadow 0.22s,
-      transform 0.25s var(--ease);
+      background-color 0.2s,
+      transform 0.2s,
+      color 0.2s;
   }
-  dialog button:enabled:active {
+  .studio button:enabled:active {
     transform: scale(0.97);
   }
-  dialog[open]::backdrop {
-    animation: fadeIn 0.25s ease-out;
+  .studio aside:not([hidden]) {
+    animation: showPanel 0.25s var(--ease);
   }
-  @keyframes fadeIn {
+  @keyframes showPanel {
     from {
       opacity: 0;
+      transform: translateX(14px);
     }
   }
 }
-@media (max-width: 540px) {
-  dialog .settings {
-    grid-template-columns: auto auto;
-    gap: 8px;
+.viewport[data-color="true"] svg {
+  cursor: default;
+}
+.viewport[data-color="true"] [data-part] {
+  cursor: pointer;
+}
+.viewport[data-color="true"] [data-part]:hover {
+  filter: brightness(1.08);
+}
+.viewport[data-color="true"] [data-picked] {
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px #e94814);
+}
+.paintTools {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+  border-radius: 16px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.paintTools span {
+  margin-right: 5px;
+}
+.paintTools button[aria-pressed] {
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #211c1830;
+}
+.paintTools button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.studio .paintTools input[type="color"] {
+  width: 34px;
+  height: 32px;
+  padding: 2px;
+}
+.tools {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (max-width: 520px) {
+  .tools button,
+  .tools button:nth-child(-n + 2) {
+    padding-inline: 6px;
+    font-size: 13px;
   }
-  dialog label {
-    font-size: 12px;
-    gap: 4px;
+  .tools button:nth-child(-n + 2) {
+    font-size: 20px;
   }
-  dialog .palette label {
-    margin-right: 0;
+  .paintTools {
+    gap: 5px;
   }
-  dialog .palette i {
-    width: 12px;
-    height: 12px;
+  .paintTools span {
+    width: 100%;
+    text-align: center;
   }
-  dialog select {
-    padding: 4px;
+  .paintTools button[aria-pressed] {
+    width: 23px;
+    height: 23px;
+  }
+  .paintTools button:last-child {
+    padding: 6px;
+  }
+}
+@media (max-height: 530px) {
+  .workarea:has(.paintTools) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .workarea:has(.paintTools) .viewport {
+    grid-area: auto;
   }
 }

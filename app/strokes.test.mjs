@@ -132,3 +132,57 @@ test("soft pixel corners preserve islands and holes", () => {
   assert.equal(islands.match(/Z/g).length, 2);
   assert.equal(softPaths(["a", "a", "a", "a"], 2)[0][1].match(/Q/g).length, 4);
 });
+test("manual colors survive sorting, style switches and joined outlines", () => {
+  const small = {
+    ...stroke([
+      [20, 20],
+      [40, 20],
+      [40, 40],
+      [20, 40],
+      [20, 20],
+    ]),
+    paint: "#ab1133",
+  };
+  const large = {
+    ...stroke([
+      [0, 0],
+      [100, 0],
+      [100, 100],
+      [0, 100],
+      [0, 0],
+    ]),
+    paint: "#123456",
+  };
+  for (const style of [0, 1, 2, 3]) {
+    const forms = redesign([small, large], 55, true, style, 0);
+    assert.deepEqual(
+      forms.map((f) => [f.index, f.color]),
+      [
+        [1, large.paint],
+        [0, small.paint],
+      ],
+    );
+  }
+  const outline = redesign(
+    [
+      stroke([
+        [0, 0],
+        [80, 0],
+        [80, 80],
+      ]),
+      stroke([
+        [80, 80],
+        [0, 80],
+        [0, 0],
+      ]),
+      small,
+    ],
+    55,
+    true,
+    0,
+    0,
+  );
+  assert.equal(outline.length, 2);
+  assert.equal(outline[1].index, 2);
+  assert.equal(outline[1].color, small.paint);
+});

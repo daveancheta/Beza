@@ -6,8 +6,8 @@ const steps = [
     "Use your mouse, stylus, or finger to draw right on the canvas.",
   ],
   [
-    "Let Beza add color",
-    "Lift your pen to smooth and color your sketch. Try a different style or palette anytime.",
+    "Choose your colors",
+    "Choose Color, tap a shape or stroke, then pick a swatch or mix your own color.",
   ],
   [
     "Take it with you",
@@ -17,7 +17,7 @@ const steps = [
 const questions = [
   [
     "What does Beza clean up?",
-    "Beza smooths shaky strokes. Snap shapes can straighten lines and tidy up ovals and upright rectangles drawn in one stroke. Redesign adds coordinated colors and outlines. Close a shape to fill it, or switch to Clean to keep your own ink.",
+    "Beza smooths shaky strokes. Snap shapes can straighten lines and tidy up ovals and upright rectangles drawn in one stroke. Redesign adds outlines and uses your chosen color. Close a shape to fill it, or switch to Clean to keep your own ink.",
   ],
   [
     "Can I upload an existing sketch?",

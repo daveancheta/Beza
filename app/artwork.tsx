@@ -3,29 +3,36 @@ import { redesign } from "./strokes";
 export function Artwork({ forms }: { forms: ReturnType<typeof redesign> }) {
   return (
     <>
-      {forms.map(({ d, closed, ink, color, width, span, offset, index }) => {
-        const detail = span < 18;
-        const ribbon = !closed && !detail;
-        return (
-          <g key={index} stroke={ink} strokeWidth={width}>
-            {offset > 0 && !detail && (
+      {forms.map(
+        ({ d, closed, ink, color, width, span, offset, index, paint }) => {
+          const detail = span < 18;
+          const ribbon = !closed && !detail;
+          return (
+            <g
+              data-part={index}
+              key={index}
+              stroke={detail ? (paint ?? ink) : ink}
+              strokeWidth={width}
+            >
+              {offset > 0 && !detail && (
+                <path
+                  d={d}
+                  transform={"translate(" + offset + " " + offset + ")"}
+                  fill={closed ? ink : "none"}
+                  strokeWidth={ribbon ? width + 5 : width}
+                  opacity={offset === 4 ? 0.24 : 1}
+                />
+              )}
               <path
                 d={d}
-                transform={"translate(" + offset + " " + offset + ")"}
-                fill={closed ? ink : "none"}
+                fill={closed ? (detail ? (paint ?? ink) : color) : "none"}
                 strokeWidth={ribbon ? width + 5 : width}
-                opacity={offset === 4 ? 0.24 : 1}
               />
-            )}
-            <path
-              d={d}
-              fill={closed ? (detail ? ink : color) : "none"}
-              strokeWidth={ribbon ? width + 5 : width}
-            />
-            {ribbon && <path d={d} stroke={color} strokeWidth={width + 1} />}
-          </g>
-        );
-      })}
+              {ribbon && <path d={d} stroke={color} strokeWidth={width + 1} />}
+            </g>
+          );
+        },
+      )}
     </>
   );
 }
